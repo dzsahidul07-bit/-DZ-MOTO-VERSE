@@ -14,6 +14,10 @@ var bike_frame: Node3D
 var suspension_clock := 0.0
 var suspension_offset := 0.0
 var suspension_velocity := 0.0
+var front_suspension := 0.0
+var rear_suspension := 0.0
+var front_suspension_velocity := 0.0
+var rear_suspension_velocity := 0.0
 var rider_root: Node3D
 var rider_arm_l: Node3D
 var rider_arm_r: Node3D
@@ -625,11 +629,20 @@ func _physics_process(delta: float) -> void:
     var front_hit := get_world_3d().direct_space_state.intersect_ray(front_query)
     var rear_ground := float(rear_hit.position.y) if not rear_hit.is_empty() else _height(bike.position.x, bike.position.z + 0.78)
     var front_ground := float(front_hit.position.y) if not front_hit.is_empty() else _height(bike.position.x, bike.position.z - 0.78)
-    var target_y := maxf(rear_ground, front_ground) + 1.02
-    var spring_force := (target_y - bike.position.y) * 42.0 - suspension_velocity * 10.5
+    # Independent front/rear spring-damper response from each wheel's ground sample.
+    var rear_target := rear_ground + 1.02
+    var front_target := front_ground + 1.02
+    var rear_force := (rear_target - (bike.position.y + rear_suspension)) * 58.0 - rear_suspension_velocity * 13.0
+    var front_force := (front_target - (bike.position.y + front_suspension)) * 64.0 - front_suspension_velocity * 14.0
+    rear_suspension_velocity += rear_force * delta
+    front_suspension_velocity += front_force * delta
+    rear_suspension = clampf(rear_suspension + rear_suspension_velocity * delta, -0.34, 0.34)
+    front_suspension = clampf(front_suspension + front_suspension_velocity * delta, -0.34, 0.34)
+    var target_y := (rear_target + front_target) * 0.5
+    var spring_force := (target_y - bike.position.y) * 34.0 - suspension_velocity * 9.5
     suspension_velocity += spring_force * delta
     bike.position.y += suspension_velocity * delta
-    suspension_offset = bike.position.y - target_y
+    suspension_offset = (front_suspension + rear_suspension) * 0.5
     suspension_clock += delta * (4.0 + speed * 0.22)
     var braking_pitch := 0.0
     if stop:
@@ -642,10 +655,13 @@ func _physics_process(delta: float) -> void:
     if bike_frame != null:
         bike_frame.position.y = suspension_bob
         bike_frame.rotation.z = lerpf(bike_frame.rotation.z, -steer * 0.08, 4.0 * delta)
-    for wheel in wheels:
-        wheel.rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
-    for wheel in sport_wheels:
-        wheel.rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
+    # Wheel spin and independent fork/shock travel are visible in both bike modes.
+    for i in range(wheels.size()):
+        wheels[i].position.y = 0.48 + (front_suspension if i == 0 else rear_suspension) * 0.55
+        wheels[i].rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
+    for i in range(sport_wheels.size()):
+        sport_wheels[i].position.y = 0.48 + (front_suspension if i == 0 else rear_suspension) * 0.55
+        sport_wheels[i].rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
     if rider_root != null:
         rider_root.rotation.z = lerpf(rider_root.rotation.z, -steer * 0.12, 5.0 * delta)
         rider_root.rotation.x = lerpf(rider_root.rotation.x, -0.10 - (0.06 if go else 0.0) + (0.04 if stop else 0.0), 3.0 * delta)
