@@ -547,19 +547,20 @@ func _make_camera() -> void:
 func _make_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
+
     var panel := PanelContainer.new()
-    panel.position = Vector2(18, 14)
-    panel.custom_minimum_size = Vector2(190, 72)
+    panel.position = Vector2(16, 12)
+    panel.custom_minimum_size = Vector2(230, 0)
     layer.add_child(panel)
     var column := VBoxContainer.new()
     panel.add_child(column)
     var title := Label.new()
     title.text = "DZ MOTO VERSE"
-    title.add_theme_font_size_override("font_size", 20)
+    title.add_theme_font_size_override("font_size", 18)
     column.add_child(title)
     speed_label = Label.new()
     speed_label.text = "0 km/h"
-    speed_label.add_theme_font_size_override("font_size", 24)
+    speed_label.add_theme_font_size_override("font_size", 25)
     column.add_child(speed_label)
     mode_label = Label.new()
     mode_label.text = "DIRT BIKE  •  OFF-ROAD"
@@ -567,17 +568,25 @@ func _make_ui() -> void:
     checkpoint_label = Label.new()
     checkpoint_label.text = "CHECKPOINT  0 / 4"
     column.add_child(checkpoint_label)
-    _add_touch_button(layer, "BIKE", Vector2(18, -194), "mode")
-    _add_touch_button(layer, "◀", Vector2(24, -112), "left")
-    _add_touch_button(layer, "▶", Vector2(112, -112), "right")
-    _add_touch_button(layer, "BRAKE", Vector2(-210, -100), "brake")
-    _add_touch_button(layer, "RIDE", Vector2(-105, -100), "go")
+
+    # Landscape HUD: menu at top-right, driving controls at both bottom corners.
     var menu_button := Button.new()
     menu_button.text = "MENU"
-    menu_button.position = Vector2(18, 100)
-    menu_button.custom_minimum_size = Vector2(92, 48)
+    menu_button.anchor_left = 1.0
+    menu_button.anchor_right = 1.0
+    menu_button.offset_left = -112.0
+    menu_button.offset_right = -16.0
+    menu_button.offset_top = 14.0
+    menu_button.offset_bottom = 62.0
     menu_button.pressed.connect(_toggle_menu)
     layer.add_child(menu_button)
+
+    _add_touch_button(layer, "BIKE", Vector2(16, -184), "mode")
+    _add_touch_button(layer, "◀", Vector2(16, -96), "left")
+    _add_touch_button(layer, "▶", Vector2(108, -96), "right")
+    _add_touch_button(layer, "BRAKE", Vector2(-214, -96), "brake")
+    _add_touch_button(layer, "RIDE", Vector2(-108, -96), "go")
+
     menu_panel = PanelContainer.new()
     menu_panel.set_anchors_preset(Control.PRESET_CENTER)
     menu_panel.position = Vector2(-145, -105)
@@ -609,7 +618,9 @@ func _make_ui() -> void:
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size = Vector2(92, 78)
+    button.custom_minimum_size = Vector2(88, 72)
+    if action == "go" or action == "brake":
+        button.custom_minimum_size = Vector2(96, 72)
     button.add_theme_font_size_override("font_size", 18)
     button.focus_mode = Control.FOCUS_NONE
     button.anchor_left = 0.0 if offset.x >= 0.0 else 1.0
@@ -622,6 +633,10 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
     else:
         button.button_down.connect(func(): touch[action] = true)
         button.button_up.connect(func(): touch[action] = false)
+        button.mouse_exited.connect(func():
+            if action in touch:
+                touch[action] = false
+        )
     layer.add_child(button)
 
 func _toggle_bike_mode() -> void:
@@ -645,8 +660,8 @@ func _physics_process(delta: float) -> void:
     speed = move_toward(speed, MAX_SPEED if go else 0.0, (16.0 if go else 8.0) * delta)
     if stop:
         speed = move_toward(speed, 0.0, 28.0 * delta)
-    steer = move_toward(steer, float(right) - float(left), 3.2 * delta)
-    bike.velocity.x = steer * speed * 0.42
+    steer = move_toward(steer, float(right) - float(left), 5.0 * delta)
+    bike.velocity.x = steer * speed * 0.58
     bike.velocity.z = -speed
     bike.velocity.y = 0.0
     bike.move_and_slide()
