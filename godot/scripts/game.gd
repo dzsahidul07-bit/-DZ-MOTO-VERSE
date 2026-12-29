@@ -55,6 +55,7 @@ func _ready() -> void:
     _make_scenery()
     _make_bike()
     _make_sport_bike()
+    _load_optional_imported_models()
     _make_camera()
     _make_ui()
     _make_checkpoints()
@@ -499,6 +500,51 @@ func _make_sport_bike() -> void:
     lamp_mat.emission = Color(0.35, 0.65, 1.0)
     lamp.material_override = lamp_mat
     sport_visual.add_child(lamp)
+
+# Optional imported GLB assets. Keep procedural visuals as safe fallbacks.
+# Add files at the paths below; model roots should face Godot forward (-Z) and use metres.
+func _load_optional_imported_models() -> void:
+    var dirt_path := "res://assets/bikes/dirt-bike.glb"
+    var sport_path := "res://assets/bikes/sport-bike.glb"
+    var rider_path := "res://assets/rider/rider-rigged.glb"
+
+    if ResourceLoader.exists(dirt_path):
+        var dirt_pack := load(dirt_path) as PackedScene
+        if dirt_pack != null:
+            var dirt_model := dirt_pack.instantiate() as Node3D
+            if dirt_model != null:
+                dirt_model.name = "ImportedDirtBike"
+                dirt_model.position = Vector3(0.0, 0.0, 0.0)
+                bike_visual.add_child(dirt_model)
+                # Imported model becomes the visible dirt-bike body; procedural rider remains until a rigged rider is supplied.
+                for child in bike_visual.get_children():
+                    if child != dirt_model:
+                        child.visible = false
+
+    if ResourceLoader.exists(sport_path):
+        var sport_pack := load(sport_path) as PackedScene
+        if sport_pack != null:
+            var sport_model := sport_pack.instantiate() as Node3D
+            if sport_model != null:
+                sport_model.name = "ImportedSportBike"
+                sport_model.position = Vector3(0.0, 0.0, 0.0)
+                sport_visual.add_child(sport_model)
+                for child in sport_visual.get_children():
+                    if child != sport_model:
+                        child.visible = false
+
+    if ResourceLoader.exists(rider_path):
+        var rider_pack := load(rider_path) as PackedScene
+        if rider_pack != null:
+            var rider_model := rider_pack.instantiate() as Node3D
+            if rider_model != null:
+                rider_model.name = "ImportedRiggedRider"
+                rider_model.position = Vector3.ZERO
+                bike.add_child(rider_model)
+                if rider_root != null:
+                    rider_root.visible = false
+                # Skeleton/animation tracks from the GLB are preserved on import.
+                # Full IK targets and bone mapping require the supplied rig's exact bone names.
 
 func _make_camera() -> void:
     camera = Camera3D.new()
