@@ -64,14 +64,39 @@ jobs:
           test -s godot/assets/bikes/sport-bike.glb
           test -s godot/assets/rider/rider-rigged.glb
 
-      - name: Import Godot project
-        run: godot --headless --editor --path godot --quit
+      - name: Convert downloaded GLBs for Godot compatibility
+        run: |
+          npm install --global @gltf-transform/cli
+          for model in godot/assets/bikes/dirt-bike.glb godot/assets/bikes/sport-bike.glb godot/assets/rider/rider-rigged.glb; do
+            temp="${model%.glb}-decoded.glb"
+            gltf-transform copy "$model" "$temp"
+            gltf-transform dequantize "$temp" "$model"
+            rm "$temp"
+          done
+          for model in godot/assets/bikes/dirt-bike.glb godot/assets/bikes/sport-bike.glb godot/assets/rider/rider-rigged.glb; do
+            if grep -aEq 'EXT_meshopt_compression|KHR_mesh_quantization' "$model"; then
+              echo "Unsupported compressed extension remains in $model"
+              exit 1
+            fi
+          done
+
+      - name: Import and validate Godot project
+        run: |
+          set -o pipefail
+          godot --headless --editor --path godot --quit 2>&1 | tee godot-import.log
+          if grep -E 'SCRIPT ERROR|ERROR: GLTF|Error importing|Failed to load script' godot-import.log; then
+            echo "Godot import or script validation failed"
+            exit 1
+          fi
 
       - name: Export Android APK
         run: |
           mkdir -p godot/build
           godot --headless --path godot --export-debug "Android" build/DZ-MOTO-VERSE.apk
           test -s godot/build/DZ-MOTO-VERSE.apk
+          unzip -t godot/build/DZ-MOTO-VERSE.apk >/dev/null
+          unzip -l godot/build/DZ-MOTO-VERSE.apk | grep -q 'assets/.godot/imported/.*dirt-bike.*scn'
+          unzip -l godot/build/DZ-MOTO-VERSE.apk | grep -q 'assets/.godot/imported/.*sport-bike.*scn'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
