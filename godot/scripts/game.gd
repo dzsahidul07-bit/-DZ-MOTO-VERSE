@@ -25,6 +25,7 @@ func _ready() -> void:
     _make_water()
     _make_road()
     _make_road_markings()
+    _make_scenery()
     _make_bike()
     _make_camera()
     _make_ui()
@@ -200,6 +201,104 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInst
     object.material_override = material
     parent.add_child(object)
     return object
+
+func _make_scenery() -> void:
+    # Lightweight repeated scenery: MultiMesh keeps Android draw calls low.
+    var tree_mesh := CylinderMesh.new()
+    tree_mesh.top_radius = 0.08
+    tree_mesh.bottom_radius = 0.18
+    tree_mesh.height = 2.2
+    var trees := MultiMesh.new()
+    trees.transform_format = MultiMesh.TRANSFORM_3D
+    trees.mesh = tree_mesh
+    var tree_positions: Array[Transform3D] = []
+    var crown_mesh := CylinderMesh.new()
+    crown_mesh.top_radius = 0.0
+    crown_mesh.bottom_radius = 1.0
+    crown_mesh.height = 2.7
+    var crowns := MultiMesh.new()
+    crowns.transform_format = MultiMesh.TRANSFORM_3D
+    crowns.mesh = crown_mesh
+    var crown_positions: Array[Transform3D] = []
+    var rock_mesh := SphereMesh.new()
+    rock_mesh.radius = 1.0
+    rock_mesh.height = 1.5
+    var rocks := MultiMesh.new()
+    rocks.transform_format = MultiMesh.TRANSFORM_3D
+    rocks.mesh = rock_mesh
+    var rock_positions: Array[Transform3D] = []
+
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 905241
+    for i in range(1, 171):
+        var z := -float(i) * 5.7
+        var road_x := _road_x(z)
+        for side in [-1.0, 1.0]:
+            var x := road_x + side * rng.randf_range(15.0, 42.0)
+            var y := _height(x, z)
+            var h := rng.randf_range(0.75, 1.35)
+            tree_positions.append(Transform3D(Basis().scaled(Vector3(h, h, h)), Vector3(x, y + 1.1 * h, z)))
+            crown_positions.append(Transform3D(Basis().scaled(Vector3(1.0 * h, 1.0 * h, 1.0 * h)), Vector3(x, y + 3.0 * h, z)))
+            if i % 2 == 0:
+                var rx := road_x + side * rng.randf_range(8.0, 13.0)
+                var rz := z + rng.randf_range(-2.0, 2.0)
+                var rs := rng.randf_range(0.45, 1.4)
+                rock_positions.append(Transform3D(Basis().scaled(Vector3(rs * 1.3, rs, rs)), Vector3(rx, _height(rx, rz) + rs * 0.55, rz)))
+
+    trees.instance_count = tree_positions.size()
+    for i in range(tree_positions.size()):
+        trees.set_instance_transform(i, tree_positions[i])
+    var trunk_instance := MultiMeshInstance3D.new()
+    trunk_instance.multimesh = trees
+    var trunk_mat := StandardMaterial3D.new()
+    trunk_mat.albedo_color = Color(0.24, 0.13, 0.07)
+    trunk_instance.material_override = trunk_mat
+    add_child(trunk_instance)
+
+    crowns.instance_count = crown_positions.size()
+    for i in range(crown_positions.size()):
+        crowns.set_instance_transform(i, crown_positions[i])
+    var crown_instance := MultiMeshInstance3D.new()
+    crown_instance.multimesh = crowns
+    var crown_mat := StandardMaterial3D.new()
+    crown_mat.albedo_color = Color(0.055, 0.19, 0.09)
+    crown_mat.roughness = 1.0
+    crown_instance.material_override = crown_mat
+    add_child(crown_instance)
+
+    rocks.instance_count = rock_positions.size()
+    for i in range(rock_positions.size()):
+        rocks.set_instance_transform(i, rock_positions[i])
+    var rock_instance := MultiMeshInstance3D.new()
+    rock_instance.multimesh = rocks
+    var rock_mat := StandardMaterial3D.new()
+    rock_mat.albedo_color = Color(0.31, 0.33, 0.34)
+    rock_mat.roughness = 1.0
+    rock_instance.material_override = rock_mat
+    add_child(rock_instance)
+
+    # Alternating roadside marker posts make the road easier to read.
+    var post_mesh := BoxMesh.new()
+    post_mesh.size = Vector3(0.18, 1.0, 0.18)
+    var posts := MultiMesh.new()
+    posts.transform_format = MultiMesh.TRANSFORM_3D
+    posts.mesh = post_mesh
+    var post_transforms: Array[Transform3D] = []
+    for i in range(0, 190):
+        var z := -float(i) * 5.2
+        var center := _road_x(z)
+        for side in [-1.0, 1.0]:
+            var x := center + side * 6.1
+            post_transforms.append(Transform3D(Basis(), Vector3(x, _height(x, z) + 0.55, z)))
+    posts.instance_count = post_transforms.size()
+    for i in range(post_transforms.size()):
+        posts.set_instance_transform(i, post_transforms[i])
+    var post_instance := MultiMeshInstance3D.new()
+    post_instance.multimesh = posts
+    var post_mat := StandardMaterial3D.new()
+    post_mat.albedo_color = Color(0.82, 0.78, 0.64)
+    post_instance.material_override = post_mat
+    add_child(post_instance)
 
 func _make_bike() -> void:
     bike = CharacterBody3D.new()
