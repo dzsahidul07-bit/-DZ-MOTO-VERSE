@@ -21,7 +21,8 @@ func _scatter_forest() -> void:
     trunk.top_radius = 0.22
     trunk.bottom_radius = 0.34
     trunk.height = 2.8
-    var crown := ConeMesh.new()
+    var crown := CylinderMesh.new()
+    crown.top_radius = 0.0
     crown.bottom_radius = 1.65
     crown.height = 4.8
 
