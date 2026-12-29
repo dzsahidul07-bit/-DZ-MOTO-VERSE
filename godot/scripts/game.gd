@@ -518,8 +518,8 @@ func _load_optional_imported_models() -> void:
                 bike_visual.add_child(dirt_model)
                 # Imported model becomes the visible dirt-bike body; procedural rider remains until a rigged rider is supplied.
                 for child in bike_visual.get_children():
-                    if child != dirt_model:
-                        child.visible = false
+                    if child != dirt_model and child is Node3D:
+                        (child as Node3D).visible = false
 
     if ResourceLoader.exists(sport_path):
         var sport_pack := load(sport_path) as PackedScene
@@ -530,8 +530,8 @@ func _load_optional_imported_models() -> void:
                 sport_model.position = Vector3(0.0, 0.0, 0.0)
                 sport_visual.add_child(sport_model)
                 for child in sport_visual.get_children():
-                    if child != sport_model:
-                        child.visible = false
+                    if child != sport_model and child is Node3D:
+                        (child as Node3D).visible = false
 
     if ResourceLoader.exists(rider_path):
         var rider_pack := load(rider_path) as PackedScene
