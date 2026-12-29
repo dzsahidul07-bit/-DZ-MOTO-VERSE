@@ -54,6 +54,16 @@ jobs:
           export/android/java_sdk_path = "${JAVA_HOME}"
           EOF
 
+      - name: Download pinned CC0 3D assets
+        run: |
+          mkdir -p godot/assets/bikes godot/assets/rider
+          curl -fL --retry 3 https://tevy.dev/models/dirt-bike/v1/lod1.glb -o godot/assets/bikes/dirt-bike.glb
+          curl -fL --retry 3 https://tevy.dev/models/sport-motorcycle/v1/lod1.glb -o godot/assets/bikes/sport-bike.glb
+          curl -fL --retry 3 https://tevy.dev/models/casual-walker/v1/lod2.glb -o godot/assets/rider/rider-rigged.glb
+          test -s godot/assets/bikes/dirt-bike.glb
+          test -s godot/assets/bikes/sport-bike.glb
+          test -s godot/assets/rider/rider-rigged.glb
+
       - name: Import Godot project
         run: godot --headless --editor --path godot --quit
 
