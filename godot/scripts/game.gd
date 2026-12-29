@@ -10,6 +10,8 @@ var speed_label: Label
 var touch := {"left": false, "right": false, "go": false, "brake": false}
 var terrain_noise := FastNoiseLite.new()
 var wheels: Array[MeshInstance3D] = []
+var bike_frame: Node3D
+var suspension_clock := 0.0
 
 func _ready() -> void:
     terrain_noise.seed = 72419
@@ -313,6 +315,7 @@ func _make_bike() -> void:
     add_child(bike)
 
     var frame := Node3D.new()
+    bike_frame = frame
     bike.add_child(frame)
     _box(frame, Vector3(0.38, 0.3, 1.5), Vector3(0, 1.05, 0), Color(0.86, 0.12, 0.06))
     _box(frame, Vector3(0.34, 0.45, 0.5), Vector3(0, 1.32, -0.48), Color(0.92, 0.2, 0.04))
@@ -452,8 +455,18 @@ func _physics_process(delta: float) -> void:
 
     var ground_height := _height(bike.position.x, bike.position.z) + 1.0
     bike.position.y = lerpf(bike.position.y, ground_height, 8.0 * delta)
-    bike.rotation.z = lerpf(bike.rotation.z, -steer * 0.22, 5.0 * delta)
+    # Arcade suspension response: compress on braking and bob over uneven ground.
+    suspension_clock += delta * (4.0 + speed * 0.22)
+    var braking_pitch := 0.0
+    if stop:
+        braking_pitch = 0.055
+    var suspension_bob := sin(suspension_clock) * (0.018 + speed * 0.0009)
+    bike.rotation.z = lerpf(bike.rotation.z, -steer * 0.30, 5.0 * delta)
     bike.rotation.y = lerpf(bike.rotation.y, -steer * 0.18, 4.0 * delta)
+    bike.rotation.x = lerpf(bike.rotation.x, braking_pitch + sin(suspension_clock * 0.5) * 0.018, 3.0 * delta)
+    if bike_frame != null:
+        bike_frame.position.y = suspension_bob
+        bike_frame.rotation.z = lerpf(bike_frame.rotation.z, -steer * 0.08, 4.0 * delta)
     for wheel in wheels:
         wheel.rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
     camera.position = camera.position.lerp(bike.position + Vector3(0, 5.0, 9.5), 4.0 * delta)
