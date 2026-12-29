@@ -622,16 +622,38 @@ func _make_ui() -> void:
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size = Vector2(88, 72)
-    if action == "go" or action == "brake" or action == "reverse":
-        button.custom_minimum_size = Vector2(96, 72)
-    button.add_theme_font_size_override("font_size", 18)
+    var diameter := 82.0
+    if action == "go":
+        diameter = 108.0
+    elif action == "brake" or action == "reverse":
+        diameter = 88.0
+    button.custom_minimum_size = Vector2(diameter, diameter)
+    button.add_theme_font_size_override("font_size", 19 if action != "go" else 21)
+    button.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_color_override("font_pressed_color", Color(1.0, 0.92, 0.65, 1.0))
     button.focus_mode = Control.FOCUS_NONE
     button.anchor_left = 0.0 if offset.x >= 0.0 else 1.0
     button.anchor_right = button.anchor_left
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
     button.position = offset
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.035, 0.055, 0.075, 0.72)
+    normal.border_color = Color(0.72, 0.84, 0.94, 0.88)
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(int(diameter * 0.5))
+    normal.shadow_color = Color(0.0, 0.0, 0.0, 0.38)
+    normal.shadow_size = 5
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color(0.10, 0.43, 0.72, 0.92)
+    pressed.border_color = Color(1.0, 0.88, 0.35, 1.0)
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.08, 0.22, 0.34, 0.88)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_stylebox_override("focus", normal)
     # Touches are handled in _input so multiple fingers can hold separate controls.
     button.mouse_filter = Control.MOUSE_FILTER_IGNORE
     layer.add_child(button)
