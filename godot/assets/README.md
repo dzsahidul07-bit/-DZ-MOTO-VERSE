@@ -1,13 +1,14 @@
-# Optional imported 3D assets
+# Imported 3D asset integration
 
-The game currently keeps its procedural bikes and rider as fallbacks. The runtime loader in scripts/game.gd will prefer imported GLB scenes when these files are added:
+The Godot branch has an optional GLB loader in `scripts/game.gd`. The procedural vehicles and rider remain as fallbacks until the downloaded binary assets are committed at these exact paths:
 
-- assets/bikes/dirt-bike.glb — dirt bike (CC0 1.0): https://tevy.dev/models/dirt-bike/v1/lod0.glb
-- assets/bikes/sport-bike.glb — sport bike (CC0 1.0): https://tevy.dev/models/sport-motorcycle/lod0.glb
-- assets/rider/rider-rigged.glb — rigged rider scene (not included yet)
+- `assets/bikes/dirt-bike.glb` — [Dirt Bike, CC0 1.0](https://tevy.dev/models/dirt-bike). 42,940 triangles; 2.6 MB; listed moving parts: fork, front wheel and rear wheel.
+- `assets/bikes/sport-bike.glb` — [Sport Motorcycle, CC0 1.0](https://tevy.dev/models/sport-motorcycle). 53,948 triangles; 2.6 MB; listed moving parts: fork, front wheel, rear wheel and kickstand.
+- `assets/rider/rider-rigged.glb` — [Casual Walker rigged character, CC0 1.0](https://tevy.dev/models/casual-walker). 56-bone humanoid skeleton and four animations. This is a generic rigged character, not a motorcycle-specific riding pose.
 
-The two vehicle model pages identify their assets as CC0 1.0 and list separate moving parts. The game loader expects the bike roots to face Godot forward (-Z) and use metre-scale dimensions. Check orientation and scale in Godot after importing.
+## Important integration notes
 
-## Rider / IK status
-
-A rigged rider GLB is not bundled yet. When one is supplied, the loader preserves its imported skeleton and animation tracks, but full procedural IK still needs a bone-name map and hand/foot target positions matched to that exact rig. The current pivot-based rider remains the fallback. Do not treat this optional loader as proof that full skeletal IK is complete.
+- The optional loader is implemented, but the binary GLB files are not yet stored in this repository. The model pages provide the downloads; each file must be added at the paths above before the imported assets appear in-game.
+- The two motorcycle models are static/part-based vehicle assets, not complete vehicle physics rigs. The existing game suspension and wheel-ray logic still controls movement.
+- The rider model is rigged, but full riding-pose IK still requires mapping the exact imported skeleton's bone names and setting hand/foot targets against the handlebar and footrest positions. A generic walk/idle animation is not equivalent to a motorcycle riding animation.
+- Check scale, forward direction, material import and rider pose in Godot 4.3 before shipping.
