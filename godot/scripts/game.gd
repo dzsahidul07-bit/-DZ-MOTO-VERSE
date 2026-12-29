@@ -86,7 +86,6 @@ func _make_world() -> void:
     environment.ambient_light_energy = 0.8
     env.environment = environment
     add_child(env)
-
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
     sun.light_energy = 1.35
@@ -98,9 +97,7 @@ func _height(x: float, z: float) -> float:
     var detail := terrain_noise.get_noise_2d(x * 2.7 + 91.0, z * 2.7 - 37.0) * 2.0
     return broad + detail
 
-
 func _terrain_color(x: float, z: float, height: float) -> Color:
-    # Vertex-color splat mapping: grass, soil and exposed rock blend by elevation/noise.
     var variation := terrain_noise.get_noise_2d(x * 0.12 + 170.0, z * 0.12 - 80.0)
     var grass := Color(0.13, 0.29, 0.12)
     var soil := Color(0.30, 0.23, 0.14)
@@ -129,7 +126,6 @@ func _make_terrain() -> void:
     material.roughness = 1.0
     terrain.material_override = material
     add_child(terrain)
-    # Real static triangle collision under the generated terrain for wheel raycasts.
     var ground_body := StaticBody3D.new()
     ground_body.name = "TerrainCollision"
     var ground_shape := CollisionShape3D.new()
@@ -168,7 +164,6 @@ void fragment() {
     add_child(water)
 
 func _road_x(z: float) -> float:
-    # Catmull-Rom spline through hand-authored mountain-road control points.
     var points: Array[float] = [0.0, 12.0, 27.0, 18.0, -9.0, -25.0, -14.0, 11.0, 29.0, 16.0, -7.0, 0.0]
     var distance := clampf((100.0 - z) / 100.0, 0.0, float(points.size() - 1))
     var index := int(floor(distance))
@@ -202,7 +197,6 @@ func _make_road() -> void:
     material.roughness = 0.95
     road.material_override = material
     add_child(road)
-
 
 func _make_road_markings() -> void:
     var surface := SurfaceTool.new()
@@ -242,7 +236,6 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInst
     return object
 
 func _make_scenery() -> void:
-    # Lightweight repeated scenery: MultiMesh keeps Android draw calls low.
     var tree_mesh := CylinderMesh.new()
     tree_mesh.top_radius = 0.08
     tree_mesh.bottom_radius = 0.18
@@ -266,7 +259,6 @@ func _make_scenery() -> void:
     rocks.transform_format = MultiMesh.TRANSFORM_3D
     rocks.mesh = rock_mesh
     var rock_positions: Array[Transform3D] = []
-
     var rng := RandomNumberGenerator.new()
     rng.seed = 905241
     for i in range(1, 171):
@@ -283,7 +275,6 @@ func _make_scenery() -> void:
                 var rz := z + rng.randf_range(-2.0, 2.0)
                 var rs := rng.randf_range(0.45, 1.4)
                 rock_positions.append(Transform3D(Basis().scaled(Vector3(rs * 1.3, rs, rs)), Vector3(rx, _height(rx, rz) + rs * 0.55, rz)))
-
     trees.instance_count = tree_positions.size()
     for i in range(tree_positions.size()):
         trees.set_instance_transform(i, tree_positions[i])
@@ -293,7 +284,6 @@ func _make_scenery() -> void:
     trunk_mat.albedo_color = Color(0.24, 0.13, 0.07)
     trunk_instance.material_override = trunk_mat
     add_child(trunk_instance)
-
     crowns.instance_count = crown_positions.size()
     for i in range(crown_positions.size()):
         crowns.set_instance_transform(i, crown_positions[i])
@@ -304,7 +294,6 @@ func _make_scenery() -> void:
     crown_mat.roughness = 1.0
     crown_instance.material_override = crown_mat
     add_child(crown_instance)
-
     rocks.instance_count = rock_positions.size()
     for i in range(rock_positions.size()):
         rocks.set_instance_transform(i, rock_positions[i])
@@ -315,8 +304,6 @@ func _make_scenery() -> void:
     rock_mat.roughness = 1.0
     rock_instance.material_override = rock_mat
     add_child(rock_instance)
-
-    # Alternating roadside marker posts make the road easier to read.
     var post_mesh := BoxMesh.new()
     post_mesh.size = Vector3(0.18, 1.0, 0.18)
     var posts := MultiMesh.new()
@@ -350,13 +337,11 @@ func _make_bike() -> void:
     collision.position.y = 1.0
     bike.add_child(collision)
     add_child(bike)
-
     var frame := Node3D.new()
     bike_frame = frame
     bike_visual = frame
     bike.add_child(frame)
     _box(frame, Vector3(0.38, 0.3, 1.5), Vector3(0, 1.05, 0), Color(0.86, 0.12, 0.06))
-    # Sculpted tank, side panels, engine block and exhaust give the bike a fuller silhouette.
     _box(frame, Vector3(0.58, 0.42, 0.66), Vector3(0, 1.43, -0.18), Color(0.94, 0.24, 0.035))
     _box(frame, Vector3(0.12, 0.48, 0.55), Vector3(-0.27, 1.18, 0.02), Color(0.78, 0.08, 0.025))
     _box(frame, Vector3(0.12, 0.48, 0.55), Vector3(0.27, 1.18, 0.02), Color(0.78, 0.08, 0.025))
@@ -389,8 +374,6 @@ func _make_bike() -> void:
         hub_material.albedo_color = Color(0.65, 0.68, 0.7)
         hub.material_override = hub_material
         frame.add_child(hub)
-
-    # Front fork, handlebar, front mudguard and headlamp.
     _box(frame, Vector3(0.10, 0.92, 0.11), Vector3(-0.22, 0.98, -0.68), Color(0.62, 0.66, 0.7))
     _box(frame, Vector3(0.10, 0.92, 0.11), Vector3(0.22, 0.98, -0.68), Color(0.62, 0.66, 0.7))
     _box(frame, Vector3(1.02, 0.09, 0.12), Vector3(0, 1.86, -0.68), Color(0.12, 0.13, 0.15))
@@ -405,10 +388,7 @@ func _make_bike() -> void:
     lamp_material.emission = Color(1.0, 0.65, 0.25)
     lamp.material_override = lamp_material
     frame.add_child(lamp)
-
-    # Seated rider rig: pivoted limbs can lean with steering and react to bumps.
     rider_root = Node3D.new()
-    rider_root.position = Vector3.ZERO
     bike.add_child(rider_root)
     _box(rider_root, Vector3(0.42, 0.62, 0.34), Vector3(0, 1.88, 0.12), Color(0.06, 0.16, 0.3))
     _box(frame, Vector3(0.16, 0.62, 0.16), Vector3(-0.28, 1.55, -0.22), Color(0.08, 0.09, 0.11))
@@ -430,8 +410,11 @@ func _make_bike() -> void:
     rider_arm_r.position = Vector3(0.24, 2.32, 0.05)
     rider_root.add_child(rider_arm_l)
     rider_root.add_child(rider_arm_r)
-    _box(rider_arm_l, Vector3(0.14, 0.62, 0.14), Vector3(0, -0.30, -0.30), Color(0.08, 0.1, 0.13)).rotation_degrees.x = -32
-    _box(rider_arm_r, Vector3(0.14, 0.62, 0.14), Vector3(0, -0.30, -0.30), Color(0.08, 0.1, 0.13)).rotation_degrees.x = -32
+    # Arms angle forward and down so the gloves meet the two handlebar grips.
+    var left_arm := _box(rider_arm_l, Vector3(0.14, 0.62, 0.14), Vector3(0, -0.31, -0.43), Color(0.08, 0.1, 0.13))
+    left_arm.rotation_degrees.x = -43
+    var right_arm := _box(rider_arm_r, Vector3(0.14, 0.62, 0.14), Vector3(0, -0.31, -0.43), Color(0.08, 0.1, 0.13))
+    right_arm.rotation_degrees.x = -43
     rider_leg_l = Node3D.new()
     rider_leg_r = Node3D.new()
     rider_leg_l.position = Vector3(-0.20, 1.82, 0.22)
@@ -440,7 +423,6 @@ func _make_bike() -> void:
     rider_root.add_child(rider_leg_r)
     _box(rider_leg_l, Vector3(0.17, 0.56, 0.18), Vector3(0, -0.28, -0.18), Color(0.07, 0.08, 0.1)).rotation_degrees.x = -48
     _box(rider_leg_r, Vector3(0.17, 0.56, 0.18), Vector3(0, -0.28, -0.18), Color(0.07, 0.08, 0.1)).rotation_degrees.x = -48
-    # Rider finishing details: neck, chest panel, gloves, boots and a forward-facing visor.
     var neck := MeshInstance3D.new()
     var neck_mesh := CylinderMesh.new()
     neck_mesh.top_radius = 0.105
@@ -452,24 +434,21 @@ func _make_bike() -> void:
     neck_material.albedo_color = Color(0.10, 0.12, 0.15)
     neck.material_override = neck_material
     rider_root.add_child(neck)
-
     var chest_panel := _box(rider_root, Vector3(0.28, 0.34, 0.045), Vector3(0, 2.20, 0.015), Color(0.10, 0.28, 0.46))
     chest_panel.rotation_degrees.x = -24
-
+    # Gloves sit directly on the handlebar grips, rather than floating beside the tank.
     for side in [-1.0, 1.0]:
         var glove := MeshInstance3D.new()
         var glove_mesh := SphereMesh.new()
         glove.mesh = glove_mesh
         glove.scale = Vector3(0.105, 0.09, 0.13)
-        glove.position = Vector3(side * 0.34, 2.02, -0.48)
+        glove.position = Vector3(side * 0.46, 1.88, -0.68)
         var glove_material := StandardMaterial3D.new()
         glove_material.albedo_color = Color(0.035, 0.04, 0.05)
         glove.material_override = glove_material
         rider_root.add_child(glove)
-
         var boot := _box(rider_root, Vector3(0.19, 0.16, 0.32), Vector3(side * 0.23, 1.26, -0.16), Color(0.025, 0.03, 0.04))
         boot.rotation_degrees.x = -12
-
     var helmet := MeshInstance3D.new()
     helmet.mesh = SphereMesh.new()
     helmet.scale = Vector3(0.25, 0.28, 0.25)
@@ -478,12 +457,10 @@ func _make_bike() -> void:
     helmet_material.albedo_color = Color(0.95, 0.55, 0.04)
     helmet.material_override = helmet_material
     rider_root.add_child(helmet)
-
     var visor := _box(rider_root, Vector3(0.31, 0.105, 0.055), Vector3(0, 2.68, -0.205), Color(0.035, 0.075, 0.10))
     visor.rotation_degrees.x = -8
 
 func _make_sport_bike() -> void:
-    # A genuinely separate sport-bike silhouette; the shared rider stays mounted to the chassis.
     sport_visual = Node3D.new()
     bike.add_child(sport_visual)
     sport_visual.visible = false
@@ -534,42 +511,32 @@ func _make_sport_bike() -> void:
     lamp.material_override = lamp_mat
     sport_visual.add_child(lamp)
 
-# Optional imported GLB assets. Keep procedural visuals as safe fallbacks.
-# Add files at the paths below; model roots should face Godot forward (-Z) and use metres.
 func _load_optional_imported_models() -> void:
     var dirt_path := "res://assets/bikes/dirt-bike.glb"
     var sport_path := "res://assets/bikes/sport-bike.glb"
     var rider_path := "res://assets/rider/rider-rigged.glb"
-
     if ResourceLoader.exists(dirt_path):
         var dirt_pack := load(dirt_path) as PackedScene
         if dirt_pack != null:
             var dirt_model := dirt_pack.instantiate() as Node3D
             if dirt_model != null:
                 dirt_model.name = "ImportedDirtBike"
-                dirt_model.position = Vector3(0.0, 0.0, 0.0)
+                dirt_model.position = Vector3.ZERO
                 bike_visual.add_child(dirt_model)
-                # Imported model becomes the visible dirt-bike body; procedural rider remains until a rigged rider is supplied.
                 for child in bike_visual.get_children():
                     if child != dirt_model and child is Node3D:
                         (child as Node3D).visible = false
-
     if ResourceLoader.exists(sport_path):
         var sport_pack := load(sport_path) as PackedScene
         if sport_pack != null:
             var sport_model := sport_pack.instantiate() as Node3D
             if sport_model != null:
                 sport_model.name = "ImportedSportBike"
-                sport_model.position = Vector3(0.0, 0.0, 0.0)
+                sport_model.position = Vector3.ZERO
                 sport_visual.add_child(sport_model)
                 for child in sport_visual.get_children():
                     if child != sport_model and child is Node3D:
                         (child as Node3D).visible = false
-
-    # The available rider GLB is a generic walking character, not a motorcycle
-    # riding rig. Do not mount it on the bike: keep the seated procedural rider
-    # visible until a genuine riding-pose skeleton with mapped bones is supplied.
-    # This avoids shipping a standing/walking character floating over the bike.
 
 func _make_camera() -> void:
     camera = Camera3D.new()
@@ -669,33 +636,26 @@ func _toggle_bike_mode() -> void:
         mode_label.text = "SPORT BIKE  •  ROAD"
 
 func _physics_process(delta: float) -> void:
-    if bike == null:
-        return
-    if not game_started:
+    if bike == null or not game_started:
         return
     var go: bool = Input.is_action_pressed("accelerate") or bool(touch["go"])
     var stop: bool = Input.is_action_pressed("brake") or bool(touch["brake"])
     var left: bool = Input.is_action_pressed("steer_left") or bool(touch["left"])
     var right: bool = Input.is_action_pressed("steer_right") or bool(touch["right"])
-
     speed = move_toward(speed, MAX_SPEED if go else 0.0, (16.0 if go else 8.0) * delta)
     if stop:
         speed = move_toward(speed, 0.0, 28.0 * delta)
     steer = move_toward(steer, float(right) - float(left), 3.2 * delta)
-
     bike.velocity.x = steer * speed * 0.42
     bike.velocity.z = -speed
     bike.velocity.y = 0.0
     bike.move_and_slide()
-
     var road_center := _road_x(bike.position.z)
     bike.position.x = clampf(bike.position.x, road_center - 7.5, road_center + 7.5)
     if bike.position.z < TRACK_END_Z:
         bike.position.z = 0.0
         bike.position.x = _road_x(0.0)
         speed = 0.0
-
-    # Cast independently below both wheels against the generated terrain collision.
     var rear_origin := bike.global_position + Vector3(0.0, 2.8, 0.78)
     var front_origin := bike.global_position + Vector3(0.0, 2.8, -0.78)
     var rear_query := PhysicsRayQueryParameters3D.create(rear_origin, rear_origin + Vector3.DOWN * 5.0)
@@ -706,7 +666,6 @@ func _physics_process(delta: float) -> void:
     var front_hit := get_world_3d().direct_space_state.intersect_ray(front_query)
     var rear_ground := float(rear_hit.position.y) if not rear_hit.is_empty() else _height(bike.position.x, bike.position.z + 0.78)
     var front_ground := float(front_hit.position.y) if not front_hit.is_empty() else _height(bike.position.x, bike.position.z - 0.78)
-    # Independent front/rear spring-damper response from each wheel's ground sample.
     var rear_target := rear_ground + 1.02
     var front_target := front_ground + 1.02
     var rear_force := (rear_target - (bike.position.y + rear_suspension)) * 58.0 - rear_suspension_velocity * 13.0
@@ -721,9 +680,7 @@ func _physics_process(delta: float) -> void:
     bike.position.y += suspension_velocity * delta
     suspension_offset = (front_suspension + rear_suspension) * 0.5
     suspension_clock += delta * (4.0 + speed * 0.22)
-    var braking_pitch := 0.0
-    if stop:
-        braking_pitch = 0.055
+    var braking_pitch := 0.055 if stop else 0.0
     var suspension_bob := sin(suspension_clock) * (0.018 + speed * 0.0009)
     bike.rotation.z = lerpf(bike.rotation.z, -steer * 0.30, 5.0 * delta)
     bike.rotation.y = lerpf(bike.rotation.y, -steer * 0.18, 4.0 * delta)
@@ -732,7 +689,6 @@ func _physics_process(delta: float) -> void:
     if bike_frame != null:
         bike_frame.position.y = suspension_bob
         bike_frame.rotation.z = lerpf(bike_frame.rotation.z, -steer * 0.08, 4.0 * delta)
-    # Wheel spin and independent fork/shock travel are visible in both bike modes.
     for i in range(wheels.size()):
         wheels[i].position.y = 0.48 + (front_suspension if i == 0 else rear_suspension) * 0.55
         wheels[i].rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
@@ -756,19 +712,13 @@ func _physics_process(delta: float) -> void:
     _update_engine_audio(delta)
     _check_checkpoint_progress()
 
-
 func _make_checkpoints() -> void:
-    # Four visible checkpoint arches placed along the mountain spline.
     for i in range(1, 5):
         var z := -float(i) * 190.0
         var center := _road_x(z)
         var gate := Node3D.new()
         gate.position = Vector3(center, _height(center, z), z)
         add_child(gate)
-        var post_mat := StandardMaterial3D.new()
-        post_mat.albedo_color = Color(0.10, 0.72, 0.88)
-        post_mat.emission_enabled = true
-        post_mat.emission = Color(0.02, 0.28, 0.38)
         _box(gate, Vector3(0.22, 3.4, 0.22), Vector3(-5.0, 1.7, 0), Color(0.08, 0.58, 0.75))
         _box(gate, Vector3(0.22, 3.4, 0.22), Vector3(5.0, 1.7, 0), Color(0.08, 0.58, 0.75))
         _box(gate, Vector3(10.2, 0.24, 0.22), Vector3(0, 3.4, 0), Color(0.08, 0.58, 0.75))
@@ -786,12 +736,11 @@ func _check_checkpoint_progress() -> void:
     if checkpoint_index >= checkpoint_zones.size():
         return
     var zone := checkpoint_zones[checkpoint_index]
-    if absf(bike.global_position.z - zone.global_position.z) < 5.0:
-        if absf(bike.global_position.x - zone.global_position.x) < 6.0:
-            checkpoint_index += 1
-            if checkpoint_label != null:
-                checkpoint_label.text = "CHECKPOINT  " + str(checkpoint_index) + " / " + str(checkpoint_zones.size())
-            _play_checkpoint_tone()
+    if absf(bike.global_position.z - zone.global_position.z) < 5.0 and absf(bike.global_position.x - zone.global_position.x) < 6.0:
+        checkpoint_index += 1
+        if checkpoint_label != null:
+            checkpoint_label.text = "CHECKPOINT  " + str(checkpoint_index) + " / " + str(checkpoint_zones.size())
+        _play_checkpoint_tone()
 
 func _toggle_menu() -> void:
     game_started = not game_started
@@ -832,7 +781,6 @@ func _update_engine_audio(delta: float) -> void:
         engine_playback.push_frame(Vector2(sample, sample))
 
 func _play_checkpoint_tone() -> void:
-    # Short celebratory pitch sweep layered over the procedural engine tone.
     if engine_playback == null:
         return
     for i in range(900):
