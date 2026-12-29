@@ -21,6 +21,7 @@ func _ready() -> void:
     _setup_input()
     _make_world()
     _make_terrain()
+    _make_water()
     _make_road()
     _make_bike()
     _make_camera()
@@ -86,6 +87,35 @@ func _make_terrain() -> void:
     material.roughness = 1.0
     terrain.material_override = material
     add_child(terrain)
+
+
+func _make_water() -> void:
+    var water := MeshInstance3D.new()
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(420.0, 1250.0)
+    water.mesh = plane
+    water.position = Vector3(0.0, -7.5, -440.0)
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back;
+uniform vec4 deep_color : source_color = vec4(0.025, 0.19, 0.25, 0.88);
+uniform vec4 shallow_color : source_color = vec4(0.08, 0.38, 0.43, 0.88);
+uniform float wave_scale = 13.0;
+void fragment() {
+    float wave_a = sin(UV.x * wave_scale + TIME * 0.7) * 0.5 + 0.5;
+    float wave_b = cos(UV.y * wave_scale * 0.7 - TIME * 0.45) * 0.5 + 0.5;
+    float ripple = (wave_a + wave_b) * 0.5;
+    ALBEDO = mix(deep_color.rgb, shallow_color.rgb, ripple * 0.55);
+    ROUGHNESS = 0.2;
+    METALLIC = 0.18;
+    ALPHA = mix(deep_color.a, shallow_color.a, ripple * 0.25);
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    water.material_override = material
+    add_child(water)
 
 func _road_x(z: float) -> float:
     # Catmull-Rom spline through hand-authored mountain-road control points.
