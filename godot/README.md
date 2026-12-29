@@ -1,36 +1,27 @@
 # DZ MOTO VERSE — Godot 4
 
-An early 3D motorcycle-riding prototype built with Godot 4.3.
-
-## Open and run
-1. Install Godot 4.3 or newer on a desktop computer.
-2. Open this `godot` folder as the project.
-3. Run the main scene.
+DZ MOTO VERSE is an Android-focused 3D bike-racing prototype built with Godot 4.3.
 
 ## Controls
 - W / Up: accelerate
 - S / Down: brake
 - A / Left and D / Right: steer
-- On-screen buttons: touch controls for Android-sized screens
+- On-screen controls: steer, brake, ride, and switch bike mode
+- MENU: resume or restart the track
 
-## Current prototype
-- Procedurally generated rolling terrain and a winding mountain road.
-- Basic placeholder motorcycle and rider geometry.
-- Follow camera, speed display, keyboard and touch input.
-- Track-edge clamp and a simple reset at the end of the road.
+## Implemented
+- Procedural FBM mountain terrain, winding road, vertex-colour terrain blending, centre markings, lake shader, trees, rocks and roadside posts.
+- Dirt-bike and sport-bike modes, with imported CC0 bike models and procedural fallbacks.
+- Seated procedural rider, steering lean and bump response.
+- Follow camera, mobile touch controls, speed and checkpoint HUD.
+- CharacterBody movement, terrain collision, front/rear ground sampling, spring-damper suspension response and wheel spin.
+- Four checkpoints, pause/restart menu and procedural engine/checkpoint audio.
+- Android ARM64 export workflow with APK integrity and imported-bike checks.
 
-## Not finished yet
-This is not a production-ready game or an installable APK. The bike/rider are placeholder meshes. Detailed dirt/sports bike models, proper suspension and wheel physics, rider inverse kinematics, textured terrain/splat mapping, water shader, sound, menus, checkpoints, performance tuning and Android export still need implementation and device testing.
+## Known limitations
+- The rider is a seated procedural model, not a professional skeletal riding rig. Full skeletal IK and animation retargeting need a genuine motorcycle riding-pose rig with mapped bones.
+- CI verifies project import and APK packaging. It does not replace playtesting on a physical Android phone.
+- APK size depends on the Godot runtime and included 3D assets; adding arbitrary megabytes does not improve graphics. Only useful textures, models and audio should be added.
 
-The GitHub Actions workflow checks that Godot can import the project and launch the main scene headlessly. It does **not** build an Android APK.
-
-
-## Current implementation update
-
-- FastNoiseLite Perlin FBM terrain generation.
-- Catmull-Rom control-point mountain road.
-- Animated procedural lake-water shader.
-- Android ARM64 export preset.
-- GitHub Actions workflow attempts a real Android APK export and uploads the APK as a build artifact if successful.
-
-The APK is not considered ready until the Android export workflow completes successfully and the artifact is checked on a device. Detailed dirt/sports bike models, suspension and wheel physics, rider inverse kinematics, richer terrain splat textures, audio, menus, checkpoints, and device performance testing remain future work.
+## Build
+Push to the `godot4-game` branch or manually run the **Godot Android APK** GitHub Actions workflow. It exports an ARM64 debug APK and uploads it as the `DZ-MOTO-VERSE-Android-APK` artifact.
