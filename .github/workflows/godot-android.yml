@@ -59,14 +59,14 @@ jobs:
 
       - name: Export Android APK
         run: |
-          mkdir -p build
+          mkdir -p godot/build
           godot --headless --path godot --export-debug "Android" build/DZ-MOTO-VERSE.apk
-          test -s build/DZ-MOTO-VERSE.apk
+          test -s godot/build/DZ-MOTO-VERSE.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: DZ-MOTO-VERSE-Android-APK
-          path: build/DZ-MOTO-VERSE.apk
+          path: godot/build/DZ-MOTO-VERSE.apk
           if-no-files-found: error
           retention-days: 14
