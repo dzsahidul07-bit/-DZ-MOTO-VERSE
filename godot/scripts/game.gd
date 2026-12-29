@@ -12,6 +12,16 @@ var terrain_noise := FastNoiseLite.new()
 var wheels: Array[MeshInstance3D] = []
 var bike_frame: Node3D
 var suspension_clock := 0.0
+var suspension_offset := 0.0
+var suspension_velocity := 0.0
+var rider_root: Node3D
+var rider_arm_l: Node3D
+var rider_arm_r: Node3D
+var rider_leg_l: Node3D
+var rider_leg_r: Node3D
+var bike_mode := 0
+var bike_visual: Node3D
+var mode_label: Label
 
 func _ready() -> void:
     terrain_noise.seed = 72419
@@ -316,8 +326,15 @@ func _make_bike() -> void:
 
     var frame := Node3D.new()
     bike_frame = frame
+    bike_visual = frame
     bike.add_child(frame)
     _box(frame, Vector3(0.38, 0.3, 1.5), Vector3(0, 1.05, 0), Color(0.86, 0.12, 0.06))
+    # Sculpted tank, side panels, engine block and exhaust give the bike a fuller silhouette.
+    _box(frame, Vector3(0.58, 0.42, 0.66), Vector3(0, 1.43, -0.18), Color(0.94, 0.24, 0.035))
+    _box(frame, Vector3(0.12, 0.48, 0.55), Vector3(-0.27, 1.18, 0.02), Color(0.78, 0.08, 0.025))
+    _box(frame, Vector3(0.12, 0.48, 0.55), Vector3(0.27, 1.18, 0.02), Color(0.78, 0.08, 0.025))
+    _box(frame, Vector3(0.42, 0.42, 0.48), Vector3(0, 0.91, 0.0), Color(0.24, 0.26, 0.28))
+    _box(frame, Vector3(0.16, 0.16, 0.82), Vector3(0.31, 0.91, 0.54), Color(0.42, 0.44, 0.46))
     _box(frame, Vector3(0.34, 0.45, 0.5), Vector3(0, 1.32, -0.48), Color(0.92, 0.2, 0.04))
     _box(frame, Vector3(0.44, 0.12, 0.55), Vector3(0, 1.48, 0.38), Color(0.08, 0.09, 0.11))
     for wheel_z in [-0.78, 0.78]:
@@ -362,8 +379,11 @@ func _make_bike() -> void:
     lamp.material_override = lamp_material
     frame.add_child(lamp)
 
-    # Seated rider with jacket, arms, legs and helmet.
-    _box(frame, Vector3(0.42, 0.62, 0.34), Vector3(0, 1.88, 0.12), Color(0.06, 0.16, 0.3))
+    # Seated rider rig: pivoted limbs can lean with steering and react to bumps.
+    rider_root = Node3D.new()
+    rider_root.position = Vector3.ZERO
+    frame.add_child(rider_root)
+    _box(rider_root, Vector3(0.42, 0.62, 0.34), Vector3(0, 1.88, 0.12), Color(0.06, 0.16, 0.3))
     _box(frame, Vector3(0.16, 0.62, 0.16), Vector3(-0.28, 1.55, -0.22), Color(0.08, 0.09, 0.11))
     _box(frame, Vector3(0.16, 0.62, 0.16), Vector3(0.28, 1.55, -0.22), Color(0.08, 0.09, 0.11))
     var rider_torso := MeshInstance3D.new()
@@ -376,9 +396,23 @@ func _make_bike() -> void:
     var jacket := StandardMaterial3D.new()
     jacket.albedo_color = Color(0.04, 0.17, 0.32)
     rider_torso.material_override = jacket
-    frame.add_child(rider_torso)
-    _box(frame, Vector3(0.14, 0.62, 0.14), Vector3(-0.24, 2.02, -0.27), Color(0.08, 0.1, 0.13)).rotation_degrees.x = -32
-    _box(frame, Vector3(0.14, 0.62, 0.14), Vector3(0.24, 2.02, -0.27), Color(0.08, 0.1, 0.13)).rotation_degrees.x = -32
+    rider_root.add_child(rider_torso)
+    rider_arm_l = Node3D.new()
+    rider_arm_r = Node3D.new()
+    rider_arm_l.position = Vector3(-0.24, 2.32, 0.05)
+    rider_arm_r.position = Vector3(0.24, 2.32, 0.05)
+    rider_root.add_child(rider_arm_l)
+    rider_root.add_child(rider_arm_r)
+    _box(rider_arm_l, Vector3(0.14, 0.62, 0.14), Vector3(0, -0.30, -0.30), Color(0.08, 0.1, 0.13)).rotation_degrees.x = -32
+    _box(rider_arm_r, Vector3(0.14, 0.62, 0.14), Vector3(0, -0.30, -0.30), Color(0.08, 0.1, 0.13)).rotation_degrees.x = -32
+    rider_leg_l = Node3D.new()
+    rider_leg_r = Node3D.new()
+    rider_leg_l.position = Vector3(-0.20, 1.82, 0.22)
+    rider_leg_r.position = Vector3(0.20, 1.82, 0.22)
+    rider_root.add_child(rider_leg_l)
+    rider_root.add_child(rider_leg_r)
+    _box(rider_leg_l, Vector3(0.17, 0.56, 0.18), Vector3(0, -0.28, -0.18), Color(0.07, 0.08, 0.1)).rotation_degrees.x = -48
+    _box(rider_leg_r, Vector3(0.17, 0.56, 0.18), Vector3(0, -0.28, -0.18), Color(0.07, 0.08, 0.1)).rotation_degrees.x = -48
     var helmet := MeshInstance3D.new()
     helmet.mesh = SphereMesh.new()
     helmet.scale = Vector3(0.25, 0.28, 0.25)
@@ -409,7 +443,12 @@ func _make_ui() -> void:
     column.add_child(title)
     speed_label = Label.new()
     speed_label.text = "0 km/h"
+    speed_label.add_theme_font_size_override("font_size", 24)
     column.add_child(speed_label)
+    mode_label = Label.new()
+    mode_label.text = "DIRT BIKE  •  READY"
+    column.add_child(mode_label)
+    _add_touch_button(layer, "BIKE", Vector2(18, -194), "mode")
     _add_touch_button(layer, "◀", Vector2(24, -112), "left")
     _add_touch_button(layer, "▶", Vector2(112, -112), "right")
     _add_touch_button(layer, "BRAKE", Vector2(-210, -100), "brake")
@@ -418,15 +457,29 @@ func _make_ui() -> void:
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size = Vector2(82, 72)
+    button.custom_minimum_size = Vector2(92, 78)
+    button.add_theme_font_size_override("font_size", 18)
+    button.focus_mode = Control.FOCUS_NONE
     button.anchor_left = 0.0 if offset.x >= 0.0 else 1.0
     button.anchor_right = button.anchor_left
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
     button.position = offset
-    button.button_down.connect(func(): touch[action] = true)
-    button.button_up.connect(func(): touch[action] = false)
+    if action == "mode":
+        button.pressed.connect(_toggle_bike_mode)
+    else:
+        button.button_down.connect(func(): touch[action] = true)
+        button.button_up.connect(func(): touch[action] = false)
     layer.add_child(button)
+
+func _toggle_bike_mode() -> void:
+    bike_mode = 1 - bike_mode
+    if bike_mode == 0:
+        bike_visual.scale = Vector3.ONE
+        mode_label.text = "DIRT BIKE  •  OFF-ROAD"
+    else:
+        bike_visual.scale = Vector3(0.92, 0.90, 1.12)
+        mode_label.text = "SPORT BIKE  •  ROAD"
 
 func _physics_process(delta: float) -> void:
     if bike == null:
@@ -453,9 +506,16 @@ func _physics_process(delta: float) -> void:
         bike.position.x = _road_x(0.0)
         speed = 0.0
 
-    var ground_height := _height(bike.position.x, bike.position.z) + 1.0
-    bike.position.y = lerpf(bike.position.y, ground_height, 8.0 * delta)
-    # Arcade suspension response: compress on braking and bob over uneven ground.
+    # Sample terrain below front/rear wheels and use a damped spring for contact.
+    var rear_z := bike.position.z + 0.78
+    var front_z := bike.position.z - 0.78
+    var rear_ground := _height(bike.position.x, rear_z)
+    var front_ground := _height(bike.position.x, front_z)
+    var target_y := maxf(rear_ground, front_ground) + 1.02
+    var spring_force := (target_y - bike.position.y) * 42.0 - suspension_velocity * 10.5
+    suspension_velocity += spring_force * delta
+    bike.position.y += suspension_velocity * delta
+    suspension_offset = bike.position.y - target_y
     suspension_clock += delta * (4.0 + speed * 0.22)
     var braking_pitch := 0.0
     if stop:
@@ -463,12 +523,22 @@ func _physics_process(delta: float) -> void:
     var suspension_bob := sin(suspension_clock) * (0.018 + speed * 0.0009)
     bike.rotation.z = lerpf(bike.rotation.z, -steer * 0.30, 5.0 * delta)
     bike.rotation.y = lerpf(bike.rotation.y, -steer * 0.18, 4.0 * delta)
-    bike.rotation.x = lerpf(bike.rotation.x, braking_pitch + sin(suspension_clock * 0.5) * 0.018, 3.0 * delta)
+    var terrain_pitch := atan2(front_ground - rear_ground, 1.56)
+    bike.rotation.x = lerpf(bike.rotation.x, terrain_pitch + braking_pitch + suspension_offset * 0.12, 4.0 * delta)
     if bike_frame != null:
         bike_frame.position.y = suspension_bob
         bike_frame.rotation.z = lerpf(bike_frame.rotation.z, -steer * 0.08, 4.0 * delta)
     for wheel in wheels:
         wheel.rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
+    if rider_root != null:
+        rider_root.rotation.z = lerpf(rider_root.rotation.z, -steer * 0.12, 5.0 * delta)
+        rider_root.rotation.x = lerpf(rider_root.rotation.x, -0.10 - (0.06 if go else 0.0) + (0.04 if stop else 0.0), 3.0 * delta)
+    if rider_arm_l != null and rider_arm_r != null:
+        rider_arm_l.rotation.x = sin(suspension_clock) * 0.025
+        rider_arm_r.rotation.x = -sin(suspension_clock) * 0.025
+    if rider_leg_l != null and rider_leg_r != null:
+        rider_leg_l.rotation.x = sin(suspension_clock * 0.7) * 0.025
+        rider_leg_r.rotation.x = -sin(suspension_clock * 0.7) * 0.025
     camera.position = camera.position.lerp(bike.position + Vector3(0, 5.0, 9.5), 4.0 * delta)
     camera.look_at(bike.position + Vector3(0, 1.2, -8))
     speed_label.text = str(round(speed * 3.6)) + " km/h"
