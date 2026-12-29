@@ -8,6 +8,8 @@ var speed := 0.0
 var steer := 0.0
 var speed_label: Label
 var touch := {"left": false, "right": false, "go": false, "brake": false, "reverse": false}
+var touch_controls: Array[Dictionary] = []
+var finger_actions: Dictionary = {}
 var terrain_noise := FastNoiseLite.new()
 var wheels: Array[MeshInstance3D] = []
 var bike_frame: Node3D
@@ -630,16 +632,32 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
     button.position = offset
-    if action == "mode":
-        button.pressed.connect(_toggle_bike_mode)
-    else:
-        button.button_down.connect(func(): touch[action] = true)
-        button.button_up.connect(func(): touch[action] = false)
-        button.mouse_exited.connect(func():
-            if action in touch:
-                touch[action] = false
-        )
+    # Touches are handled in _input so multiple fingers can hold separate controls.
+    button.mouse_filter = Control.MOUSE_FILTER_IGNORE
     layer.add_child(button)
+    touch_controls.append({"button": button, "action": action})
+
+func _input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        var tap := event as InputEventScreenTouch
+        if tap.pressed:
+            for item in touch_controls:
+                var control := item["button"] as Control
+                if control.get_global_rect().has_point(tap.position):
+                    var action: String = item["action"]
+                    finger_actions[tap.index] = action
+                    if action == "mode":
+                        _toggle_bike_mode()
+                    else:
+                        touch[action] = true
+                    break
+        elif finger_actions.has(tap.index):
+            finger_actions.erase(tap.index)
+            for action in ["left", "right", "go", "brake", "reverse"]:
+                touch[action] = false
+            for held_action in finger_actions.values():
+                if held_action in touch:
+                    touch[held_action] = true
 
 func _toggle_bike_mode() -> void:
     bike_mode = 1 - bike_mode
