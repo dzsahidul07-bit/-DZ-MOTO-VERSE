@@ -8,8 +8,16 @@ var speed := 0.0
 var steer := 0.0
 var speed_label: Label
 var touch := {"left": false, "right": false, "go": false, "brake": false}
+var terrain_noise := FastNoiseLite.new()
 
 func _ready() -> void:
+    terrain_noise.seed = 72419
+    terrain_noise.noise_type = FastNoiseLite.TYPE_PERLIN
+    terrain_noise.frequency = 0.008
+    terrain_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+    terrain_noise.fractal_octaves = 4
+    terrain_noise.fractal_lacunarity = 2.0
+    terrain_noise.fractal_gain = 0.5
     _setup_input()
     _make_world()
     _make_terrain()
@@ -51,7 +59,9 @@ func _make_world() -> void:
     add_child(sun)
 
 func _height(x: float, z: float) -> float:
-    return sin(x * 0.035) * 3.0 + cos(z * 0.025) * 2.0 + sin((x + z) * 0.014) * 5.0
+    var broad := terrain_noise.get_noise_2d(x, z) * 13.0
+    var detail := terrain_noise.get_noise_2d(x * 2.7 + 91.0, z * 2.7 - 37.0) * 2.0
+    return broad + detail
 
 func _make_terrain() -> void:
     var surface := SurfaceTool.new()
@@ -78,7 +88,18 @@ func _make_terrain() -> void:
     add_child(terrain)
 
 func _road_x(z: float) -> float:
-    return sin(z * 0.012) * 25.0 + sin(z * 0.031) * 7.0
+    # Catmull-Rom spline through hand-authored mountain-road control points.
+    var points: Array[float] = [0.0, 12.0, 27.0, 18.0, -9.0, -25.0, -14.0, 11.0, 29.0, 16.0, -7.0, 0.0]
+    var distance := clampf((100.0 - z) / 100.0, 0.0, float(points.size() - 1))
+    var index := int(floor(distance))
+    var t := distance - float(index)
+    var p0 := points[maxi(index - 1, 0)]
+    var p1 := points[index]
+    var p2 := points[mini(index + 1, points.size() - 1)]
+    var p3 := points[mini(index + 2, points.size() - 1)]
+    var t2 := t * t
+    var t3 := t2 * t
+    return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
 
 func _make_road() -> void:
     var surface := SurfaceTool.new()
