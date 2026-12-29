@@ -113,7 +113,15 @@ func _make_terrain() -> void:
     material.roughness = 1.0
     terrain.material_override = material
     add_child(terrain)
-
+    # Real static triangle collision under the generated terrain for wheel raycasts.
+    var ground_body := StaticBody3D.new()
+    ground_body.name = "TerrainCollision"
+    var ground_shape := CollisionShape3D.new()
+    var concave := ConcavePolygonShape3D.new()
+    concave.set_faces(terrain.mesh.get_faces())
+    ground_shape.shape = concave
+    ground_body.add_child(ground_shape)
+    add_child(ground_body)
 
 func _make_water() -> void:
     var water := MeshInstance3D.new()
@@ -563,11 +571,17 @@ func _physics_process(delta: float) -> void:
         bike.position.x = _road_x(0.0)
         speed = 0.0
 
-    # Sample terrain below front/rear wheels and use a damped spring for contact.
-    var rear_z := bike.position.z + 0.78
-    var front_z := bike.position.z - 0.78
-    var rear_ground := _height(bike.position.x, rear_z)
-    var front_ground := _height(bike.position.x, front_z)
+    # Cast independently below both wheels against the generated terrain collision.
+    var rear_origin := bike.global_position + Vector3(0.0, 2.8, 0.78)
+    var front_origin := bike.global_position + Vector3(0.0, 2.8, -0.78)
+    var rear_query := PhysicsRayQueryParameters3D.create(rear_origin, rear_origin + Vector3.DOWN * 5.0)
+    var front_query := PhysicsRayQueryParameters3D.create(front_origin, front_origin + Vector3.DOWN * 5.0)
+    rear_query.exclude = [bike.get_rid()]
+    front_query.exclude = [bike.get_rid()]
+    var rear_hit := get_world_3d().direct_space_state.intersect_ray(rear_query)
+    var front_hit := get_world_3d().direct_space_state.intersect_ray(front_query)
+    var rear_ground := float(rear_hit.position.y) if not rear_hit.is_empty() else _height(bike.position.x, bike.position.z + 0.78)
+    var front_ground := float(front_hit.position.y) if not front_hit.is_empty() else _height(bike.position.x, bike.position.z - 0.78)
     var target_y := maxf(rear_ground, front_ground) + 1.02
     var spring_force := (target_y - bike.position.y) * 42.0 - suspension_velocity * 10.5
     suspension_velocity += spring_force * delta
