@@ -54,26 +54,24 @@ jobs:
           export/android/java_sdk_path = "${JAVA_HOME}"
           EOF
 
-      - name: Download pinned CC0 3D assets
+      - name: Download pinned CC0 bike models
         run: |
-          mkdir -p godot/assets/bikes godot/assets/rider
+          mkdir -p godot/assets/bikes
           curl -fL --retry 3 https://tevy.dev/models/dirt-bike/v1/lod1.glb -o godot/assets/bikes/dirt-bike.glb
           curl -fL --retry 3 https://tevy.dev/models/sport-motorcycle/v1/lod1.glb -o godot/assets/bikes/sport-bike.glb
-          curl -fL --retry 3 https://tevy.dev/models/casual-walker/v1/lod2.glb -o godot/assets/rider/rider-rigged.glb
           test -s godot/assets/bikes/dirt-bike.glb
           test -s godot/assets/bikes/sport-bike.glb
-          test -s godot/assets/rider/rider-rigged.glb
 
       - name: Convert downloaded GLBs for Godot compatibility
         run: |
           npm install --global @gltf-transform/cli
-          for model in godot/assets/bikes/dirt-bike.glb godot/assets/bikes/sport-bike.glb godot/assets/rider/rider-rigged.glb; do
+          for model in godot/assets/bikes/dirt-bike.glb godot/assets/bikes/sport-bike.glb; do
             temp="${model%.glb}-decoded.glb"
             gltf-transform copy "$model" "$temp"
             gltf-transform dequantize "$temp" "$model"
             rm "$temp"
           done
-          for model in godot/assets/bikes/dirt-bike.glb godot/assets/bikes/sport-bike.glb godot/assets/rider/rider-rigged.glb; do
+          for model in godot/assets/bikes/dirt-bike.glb godot/assets/bikes/sport-bike.glb; do
             if grep -aEq 'EXT_meshopt_compression|KHR_mesh_quantization' "$model"; then
               echo "Unsupported compressed extension remains in $model"
               exit 1
