@@ -9,6 +9,7 @@ var steer := 0.0
 var speed_label: Label
 var touch := {"left": false, "right": false, "go": false, "brake": false}
 var terrain_noise := FastNoiseLite.new()
+var wheels: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     terrain_noise.seed = 72419
@@ -195,7 +196,53 @@ func _make_bike() -> void:
         wheel_material.albedo_color = Color(0.025, 0.03, 0.035)
         wheel.material_override = wheel_material
         frame.add_child(wheel)
-    _box(frame, Vector3(0.38, 0.65, 0.32), Vector3(0, 1.88, 0.12), Color(0.06, 0.16, 0.3))
+        wheels.append(wheel)
+        var hub := MeshInstance3D.new()
+        var hub_mesh := CylinderMesh.new()
+        hub_mesh.top_radius = 0.13
+        hub_mesh.bottom_radius = 0.13
+        hub_mesh.height = 0.16
+        hub.mesh = hub_mesh
+        hub.position = wheel.position
+        hub.rotation_degrees.z = 90
+        var hub_material := StandardMaterial3D.new()
+        hub_material.albedo_color = Color(0.65, 0.68, 0.7)
+        hub.material_override = hub_material
+        frame.add_child(hub)
+
+    # Front fork, handlebar, front mudguard and headlamp.
+    _box(frame, Vector3(0.10, 0.92, 0.11), Vector3(-0.22, 0.98, -0.68), Color(0.62, 0.66, 0.7))
+    _box(frame, Vector3(0.10, 0.92, 0.11), Vector3(0.22, 0.98, -0.68), Color(0.62, 0.66, 0.7))
+    _box(frame, Vector3(1.02, 0.09, 0.12), Vector3(0, 1.86, -0.68), Color(0.12, 0.13, 0.15))
+    _box(frame, Vector3(0.72, 0.10, 0.56), Vector3(0, 1.02, -0.92), Color(0.88, 0.15, 0.04))
+    var lamp := MeshInstance3D.new()
+    lamp.mesh = SphereMesh.new()
+    lamp.scale = Vector3(0.22, 0.18, 0.08)
+    lamp.position = Vector3(0, 1.42, -0.94)
+    var lamp_material := StandardMaterial3D.new()
+    lamp_material.albedo_color = Color(1.0, 0.88, 0.55)
+    lamp_material.emission_enabled = true
+    lamp_material.emission = Color(1.0, 0.65, 0.25)
+    lamp.material_override = lamp_material
+    frame.add_child(lamp)
+
+    # Seated rider with jacket, arms, legs and helmet.
+    _box(frame, Vector3(0.42, 0.62, 0.34), Vector3(0, 1.88, 0.12), Color(0.06, 0.16, 0.3))
+    _box(frame, Vector3(0.16, 0.62, 0.16), Vector3(-0.28, 1.55, -0.22), Color(0.08, 0.09, 0.11))
+    _box(frame, Vector3(0.16, 0.62, 0.16), Vector3(0.28, 1.55, -0.22), Color(0.08, 0.09, 0.11))
+    var rider_torso := MeshInstance3D.new()
+    var torso_mesh := CapsuleMesh.new()
+    torso_mesh.radius = 0.25
+    torso_mesh.height = 0.85
+    rider_torso.mesh = torso_mesh
+    rider_torso.position = Vector3(0, 2.18, 0.24)
+    rider_torso.rotation_degrees.x = -24
+    var jacket := StandardMaterial3D.new()
+    jacket.albedo_color = Color(0.04, 0.17, 0.32)
+    rider_torso.material_override = jacket
+    frame.add_child(rider_torso)
+    _box(frame, Vector3(0.14, 0.62, 0.14), Vector3(-0.24, 2.02, -0.27), Color(0.08, 0.1, 0.13)).rotation_degrees.x = -32
+    _box(frame, Vector3(0.14, 0.62, 0.14), Vector3(0.24, 2.02, -0.27), Color(0.08, 0.1, 0.13)).rotation_degrees.x = -32
     var helmet := MeshInstance3D.new()
     helmet.mesh = SphereMesh.new()
     helmet.scale = Vector3(0.25, 0.28, 0.25)
@@ -274,6 +321,8 @@ func _physics_process(delta: float) -> void:
     bike.position.y = lerpf(bike.position.y, ground_height, 8.0 * delta)
     bike.rotation.z = lerpf(bike.rotation.z, -steer * 0.22, 5.0 * delta)
     bike.rotation.y = lerpf(bike.rotation.y, -steer * 0.18, 4.0 * delta)
+    for wheel in wheels:
+        wheel.rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
     camera.position = camera.position.lerp(bike.position + Vector3(0, 5.0, 9.5), 4.0 * delta)
     camera.look_at(bike.position + Vector3(0, 1.2, -8))
     speed_label.text = str(round(speed * 3.6)) + " km/h"
