@@ -21,6 +21,8 @@ var rider_leg_l: Node3D
 var rider_leg_r: Node3D
 var bike_mode := 0
 var bike_visual: Node3D
+var sport_visual: Node3D
+var sport_wheels: Array[MeshInstance3D] = []
 var mode_label: Label
 
 func _ready() -> void:
@@ -39,6 +41,7 @@ func _ready() -> void:
     _make_road_markings()
     _make_scenery()
     _make_bike()
+    _make_sport_bike()
     _make_camera()
     _make_ui()
 
@@ -382,7 +385,7 @@ func _make_bike() -> void:
     # Seated rider rig: pivoted limbs can lean with steering and react to bumps.
     rider_root = Node3D.new()
     rider_root.position = Vector3.ZERO
-    frame.add_child(rider_root)
+    bike.add_child(rider_root)
     _box(rider_root, Vector3(0.42, 0.62, 0.34), Vector3(0, 1.88, 0.12), Color(0.06, 0.16, 0.3))
     _box(frame, Vector3(0.16, 0.62, 0.16), Vector3(-0.28, 1.55, -0.22), Color(0.08, 0.09, 0.11))
     _box(frame, Vector3(0.16, 0.62, 0.16), Vector3(0.28, 1.55, -0.22), Color(0.08, 0.09, 0.11))
@@ -420,7 +423,59 @@ func _make_bike() -> void:
     var helmet_material := StandardMaterial3D.new()
     helmet_material.albedo_color = Color(0.95, 0.55, 0.04)
     helmet.material_override = helmet_material
-    frame.add_child(helmet)
+    bike.add_child(helmet)
+
+func _make_sport_bike() -> void:
+    # A genuinely separate sport-bike silhouette; the shared rider stays mounted to the chassis.
+    sport_visual = Node3D.new()
+    bike.add_child(sport_visual)
+    sport_visual.visible = false
+    _box(sport_visual, Vector3(0.42, 0.22, 1.62), Vector3(0, 1.10, 0), Color(0.035, 0.12, 0.24))
+    _box(sport_visual, Vector3(0.62, 0.42, 0.74), Vector3(0, 1.42, -0.18), Color(0.025, 0.32, 0.72))
+    _box(sport_visual, Vector3(0.52, 0.20, 0.74), Vector3(0, 1.30, 0.55), Color(0.025, 0.035, 0.055))
+    _box(sport_visual, Vector3(0.54, 0.40, 0.58), Vector3(0, 1.22, -0.68), Color(0.04, 0.22, 0.48))
+    _box(sport_visual, Vector3(0.16, 0.50, 0.55), Vector3(-0.30, 1.15, -0.20), Color(0.02, 0.24, 0.52))
+    _box(sport_visual, Vector3(0.16, 0.50, 0.55), Vector3(0.30, 1.15, -0.20), Color(0.02, 0.24, 0.52))
+    _box(sport_visual, Vector3(0.34, 0.38, 0.42), Vector3(0, 0.88, 0.0), Color(0.20, 0.22, 0.25))
+    _box(sport_visual, Vector3(0.12, 0.78, 0.12), Vector3(-0.22, 0.99, -0.70), Color(0.65, 0.68, 0.72))
+    _box(sport_visual, Vector3(0.12, 0.78, 0.12), Vector3(0.22, 0.99, -0.70), Color(0.65, 0.68, 0.72))
+    _box(sport_visual, Vector3(0.82, 0.07, 0.12), Vector3(0, 1.77, -0.68), Color(0.06, 0.07, 0.09))
+    for wheel_z in [-0.80, 0.80]:
+        var wheel := MeshInstance3D.new()
+        var tire := TorusMesh.new()
+        tire.inner_radius = 0.34
+        tire.outer_radius = 0.43
+        wheel.mesh = tire
+        wheel.position = Vector3(0, 0.48, wheel_z)
+        wheel.rotation_degrees.y = 90
+        var tire_mat := StandardMaterial3D.new()
+        tire_mat.albedo_color = Color(0.012, 0.014, 0.018)
+        wheel.material_override = tire_mat
+        sport_visual.add_child(wheel)
+        sport_wheels.append(wheel)
+        var rim := MeshInstance3D.new()
+        var rim_mesh := CylinderMesh.new()
+        rim_mesh.top_radius = 0.19
+        rim_mesh.bottom_radius = 0.19
+        rim_mesh.height = 0.12
+        rim.mesh = rim_mesh
+        rim.position = wheel.position
+        rim.rotation_degrees.z = 90
+        var rim_mat := StandardMaterial3D.new()
+        rim_mat.albedo_color = Color(0.10, 0.12, 0.15)
+        rim_mat.metallic = 0.85
+        rim.material_override = rim_mat
+        sport_visual.add_child(rim)
+    var lamp := MeshInstance3D.new()
+    lamp.mesh = SphereMesh.new()
+    lamp.scale = Vector3(0.22, 0.10, 0.06)
+    lamp.position = Vector3(0, 1.43, -0.99)
+    var lamp_mat := StandardMaterial3D.new()
+    lamp_mat.albedo_color = Color(0.72, 0.90, 1.0)
+    lamp_mat.emission_enabled = true
+    lamp_mat.emission = Color(0.35, 0.65, 1.0)
+    lamp.material_override = lamp_mat
+    sport_visual.add_child(lamp)
 
 func _make_camera() -> void:
     camera = Camera3D.new()
@@ -475,10 +530,12 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
 func _toggle_bike_mode() -> void:
     bike_mode = 1 - bike_mode
     if bike_mode == 0:
-        bike_visual.scale = Vector3.ONE
+        bike_visual.visible = true
+        sport_visual.visible = false
         mode_label.text = "DIRT BIKE  •  OFF-ROAD"
     else:
-        bike_visual.scale = Vector3(0.92, 0.90, 1.12)
+        bike_visual.visible = false
+        sport_visual.visible = true
         mode_label.text = "SPORT BIKE  •  ROAD"
 
 func _physics_process(delta: float) -> void:
@@ -529,6 +586,8 @@ func _physics_process(delta: float) -> void:
         bike_frame.position.y = suspension_bob
         bike_frame.rotation.z = lerpf(bike_frame.rotation.z, -steer * 0.08, 4.0 * delta)
     for wheel in wheels:
+        wheel.rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
+    for wheel in sport_wheels:
         wheel.rotate_object_local(Vector3.RIGHT, speed * delta * 1.6)
     if rider_root != null:
         rider_root.rotation.z = lerpf(rider_root.rotation.z, -steer * 0.12, 5.0 * delta)
