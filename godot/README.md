@@ -1,11 +1,25 @@
 # DZ MOTO VERSE — Godot 4
 
-A new Godot 4 3D motorcycle prototype. Open this folder in Godot 4.3+ and run the main scene.
+An early 3D motorcycle-riding prototype built with Godot 4.3.
+
+## Open and run
+1. Install Godot 4.3 or newer on a desktop computer.
+2. Open this `godot` folder as the project.
+3. Run the main scene.
 
 ## Controls
 - W / Up: accelerate
 - S / Down: brake
 - A / Left and D / Right: steer
-- Touch buttons are included for mobile.
+- On-screen buttons: touch controls for Android-sized screens
 
-This is the first playable foundation: procedural mountain terrain, winding road, a placeholder rider/bike model, follow camera and speed UI. Physics, detailed bike models, audio, menus, checkpoints and Android export still need iterative testing and polish.
+## Current prototype
+- Procedurally generated rolling terrain and a winding mountain road.
+- Basic placeholder motorcycle and rider geometry.
+- Follow camera, speed display, keyboard and touch input.
+- Track-edge clamp and a simple reset at the end of the road.
+
+## Not finished yet
+This is not a production-ready game or an installable APK. The bike/rider are placeholder meshes. Detailed dirt/sports bike models, proper suspension and wheel physics, rider inverse kinematics, textured terrain/splat mapping, water shader, sound, menus, checkpoints, performance tuning and Android export still need implementation and device testing.
+
+The GitHub Actions workflow checks that Godot can import the project and launch the main scene headlessly. It does **not** build an Android APK.
