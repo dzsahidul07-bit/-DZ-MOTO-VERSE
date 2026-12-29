@@ -273,13 +273,13 @@ func _make_scenery() -> void:
         var z := -float(i) * 5.7
         var road_x := _road_x(z)
         for side in [-1.0, 1.0]:
-            var x := road_x + side * rng.randf_range(15.0, 42.0)
+            var x: float = road_x + side * rng.randf_range(15.0, 42.0)
             var y := _height(x, z)
             var h := rng.randf_range(0.75, 1.35)
             tree_positions.append(Transform3D(Basis().scaled(Vector3(h, h, h)), Vector3(x, y + 1.1 * h, z)))
             crown_positions.append(Transform3D(Basis().scaled(Vector3(1.0 * h, 1.0 * h, 1.0 * h)), Vector3(x, y + 3.0 * h, z)))
             if i % 2 == 0:
-                var rx := road_x + side * rng.randf_range(8.0, 13.0)
+                var rx: float = road_x + side * rng.randf_range(8.0, 13.0)
                 var rz := z + rng.randf_range(-2.0, 2.0)
                 var rs := rng.randf_range(0.45, 1.4)
                 rock_positions.append(Transform3D(Basis().scaled(Vector3(rs * 1.3, rs, rs)), Vector3(rx, _height(rx, rz) + rs * 0.55, rz)))
@@ -327,7 +327,7 @@ func _make_scenery() -> void:
         var z := -float(i) * 5.2
         var center := _road_x(z)
         for side in [-1.0, 1.0]:
-            var x := center + side * 6.1
+            var x: float = center + side * 6.1
             post_transforms.append(Transform3D(Basis(), Vector3(x, _height(x, z) + 0.55, z)))
     posts.instance_count = post_transforms.size()
     for i in range(post_transforms.size()):
