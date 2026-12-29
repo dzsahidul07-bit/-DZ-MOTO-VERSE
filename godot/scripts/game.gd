@@ -329,10 +329,10 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
 func _physics_process(delta: float) -> void:
     if bike == null:
         return
-    var go := Input.is_action_pressed("accelerate") or touch.go
-    var stop := Input.is_action_pressed("brake") or touch.brake
-    var left := Input.is_action_pressed("steer_left") or touch.left
-    var right := Input.is_action_pressed("steer_right") or touch.right
+    var go: bool = Input.is_action_pressed("accelerate") or bool(touch["go"])
+    var stop: bool = Input.is_action_pressed("brake") or bool(touch["brake"])
+    var left: bool = Input.is_action_pressed("steer_left") or bool(touch["left"])
+    var right: bool = Input.is_action_pressed("steer_right") or bool(touch["right"])
 
     speed = move_toward(speed, MAX_SPEED if go else 0.0, (16.0 if go else 8.0) * delta)
     if stop:
