@@ -592,6 +592,12 @@ func _make_ui() -> void:
     menu_panel.custom_minimum_size = Vector2(290, 210)
     var menu_col := VBoxContainer.new()
     menu_panel.add_child(menu_col)
+    var menu_logo := TextureRect.new()
+    menu_logo.texture = load("res://assets/dz-moto-verse-logo.svg") as Texture2D
+    menu_logo.custom_minimum_size = Vector2(220, 220)
+    menu_logo.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+    menu_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    menu_col.add_child(menu_logo)
     var menu_title := Label.new()
     menu_title.text = "DZ MOTO VERSE"
     menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
