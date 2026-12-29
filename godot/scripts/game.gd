@@ -24,6 +24,7 @@ func _ready() -> void:
     _make_terrain()
     _make_water()
     _make_road()
+    _make_road_markings()
     _make_bike()
     _make_camera()
     _make_ui()
@@ -65,6 +66,16 @@ func _height(x: float, z: float) -> float:
     var detail := terrain_noise.get_noise_2d(x * 2.7 + 91.0, z * 2.7 - 37.0) * 2.0
     return broad + detail
 
+
+func _terrain_color(x: float, z: float, height: float) -> Color:
+    # Vertex-color splat mapping: grass, soil and exposed rock blend by elevation/noise.
+    var variation := terrain_noise.get_noise_2d(x * 0.12 + 170.0, z * 0.12 - 80.0)
+    var grass := Color(0.13, 0.29, 0.12)
+    var soil := Color(0.30, 0.23, 0.14)
+    var rock := Color(0.36, 0.38, 0.39)
+    var color := grass.lerp(soil, clampf((variation + 0.25) * 0.8, 0.0, 0.7))
+    return color.lerp(rock, clampf((height - 3.0) / 14.0, 0.0, 0.82))
+
 func _make_terrain() -> void:
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -75,10 +86,8 @@ func _make_terrain() -> void:
             var b := Vector3(x + step, _height(x + step, z), z)
             var c := Vector3(x, _height(x, z - step), z - step)
             var d := Vector3(x + step, _height(x + step, z - step), z - step)
-            var average_height := (a.y + b.y + c.y + d.y) * 0.25
-            var color := Color(0.18, 0.34, 0.16) if average_height < 3.0 else Color(0.34, 0.36, 0.34)
             for vertex in [a, c, b, b, c, d]:
-                surface.set_color(color)
+                surface.set_color(_terrain_color(vertex.x, vertex.z, vertex.y))
                 surface.add_vertex(vertex)
     surface.generate_normals()
     var terrain := MeshInstance3D.new()
@@ -153,6 +162,31 @@ func _make_road() -> void:
     material.roughness = 0.95
     road.material_override = material
     add_child(road)
+
+
+func _make_road_markings() -> void:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for z in range(-990, 90, 36):
+        var z0 := float(z)
+        var z1 := z0 - 13.0
+        var x0 := _road_x(z0)
+        var x1 := _road_x(z1)
+        var a := Vector3(x0 - 0.10, _height(x0, z0) + 0.29, z0)
+        var b := Vector3(x0 + 0.10, _height(x0, z0) + 0.29, z0)
+        var c := Vector3(x1 - 0.10, _height(x1, z1) + 0.29, z1)
+        var d := Vector3(x1 + 0.10, _height(x1, z1) + 0.29, z1)
+        for vertex in [a, c, b, b, c, d]:
+            surface.set_color(Color(0.92, 0.78, 0.34))
+            surface.add_vertex(vertex)
+    surface.generate_normals()
+    var markings := MeshInstance3D.new()
+    markings.mesh = surface.commit()
+    var material := StandardMaterial3D.new()
+    material.vertex_color_use_as_albedo = true
+    material.roughness = 0.8
+    markings.material_override = material
+    add_child(markings)
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
     var mesh := BoxMesh.new()
