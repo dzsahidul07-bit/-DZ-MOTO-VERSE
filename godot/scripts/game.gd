@@ -24,6 +24,15 @@ var bike_visual: Node3D
 var sport_visual: Node3D
 var sport_wheels: Array[MeshInstance3D] = []
 var mode_label: Label
+var checkpoint_label: Label
+var checkpoint_index := 0
+var checkpoint_zones: Array[Area3D] = []
+var menu_panel: PanelContainer
+var game_started := true
+var engine_player: AudioStreamPlayer
+var engine_playback: AudioStreamGeneratorPlayback
+var audio_phase := 0.0
+var audio_clock := 0.0
 
 func _ready() -> void:
     terrain_noise.seed = 72419
@@ -44,6 +53,8 @@ func _ready() -> void:
     _make_sport_bike()
     _make_camera()
     _make_ui()
+    _make_checkpoints()
+    _make_audio()
 
 func _setup_input() -> void:
     _add_key_action("accelerate", [KEY_W, KEY_UP])
@@ -509,13 +520,43 @@ func _make_ui() -> void:
     speed_label.add_theme_font_size_override("font_size", 24)
     column.add_child(speed_label)
     mode_label = Label.new()
-    mode_label.text = "DIRT BIKE  •  READY"
+    mode_label.text = "DIRT BIKE  •  OFF-ROAD"
     column.add_child(mode_label)
+    checkpoint_label = Label.new()
+    checkpoint_label.text = "CHECKPOINT  0 / 4"
+    column.add_child(checkpoint_label)
     _add_touch_button(layer, "BIKE", Vector2(18, -194), "mode")
     _add_touch_button(layer, "◀", Vector2(24, -112), "left")
     _add_touch_button(layer, "▶", Vector2(112, -112), "right")
     _add_touch_button(layer, "BRAKE", Vector2(-210, -100), "brake")
     _add_touch_button(layer, "RIDE", Vector2(-105, -100), "go")
+    var menu_button := Button.new()
+    menu_button.text = "MENU"
+    menu_button.position = Vector2(18, 100)
+    menu_button.custom_minimum_size = Vector2(92, 48)
+    menu_button.pressed.connect(_toggle_menu)
+    layer.add_child(menu_button)
+    menu_panel = PanelContainer.new()
+    menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+    menu_panel.position = Vector2(-145, -105)
+    menu_panel.custom_minimum_size = Vector2(290, 210)
+    var menu_col := VBoxContainer.new()
+    menu_panel.add_child(menu_col)
+    var menu_title := Label.new()
+    menu_title.text = "DZ MOTO VERSE"
+    menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    menu_title.add_theme_font_size_override("font_size", 24)
+    menu_col.add_child(menu_title)
+    var resume := Button.new()
+    resume.text = "RESUME RIDE"
+    resume.pressed.connect(_toggle_menu)
+    menu_col.add_child(resume)
+    var restart := Button.new()
+    restart.text = "RESTART TRACK"
+    restart.pressed.connect(_restart_track)
+    menu_col.add_child(restart)
+    layer.add_child(menu_panel)
+    menu_panel.visible = false
 
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -548,6 +589,8 @@ func _toggle_bike_mode() -> void:
 
 func _physics_process(delta: float) -> void:
     if bike == null:
+        return
+    if not game_started:
         return
     var go: bool = Input.is_action_pressed("accelerate") or bool(touch["go"])
     var stop: bool = Input.is_action_pressed("brake") or bool(touch["brake"])
@@ -615,3 +658,92 @@ func _physics_process(delta: float) -> void:
     camera.position = camera.position.lerp(bike.position + Vector3(0, 5.0, 9.5), 4.0 * delta)
     camera.look_at(bike.position + Vector3(0, 1.2, -8))
     speed_label.text = str(round(speed * 3.6)) + " km/h"
+    if checkpoint_label != null:
+        checkpoint_label.text = "CHECKPOINT  " + str(checkpoint_index) + " / " + str(checkpoint_zones.size())
+    _update_engine_audio(delta)
+    _check_checkpoint_progress()
+
+
+func _make_checkpoints() -> void:
+    # Four visible checkpoint arches placed along the mountain spline.
+    for i in range(1, 5):
+        var z := -float(i) * 190.0
+        var center := _road_x(z)
+        var gate := Node3D.new()
+        gate.position = Vector3(center, _height(center, z), z)
+        add_child(gate)
+        var post_mat := StandardMaterial3D.new()
+        post_mat.albedo_color = Color(0.10, 0.72, 0.88)
+        post_mat.emission_enabled = true
+        post_mat.emission = Color(0.02, 0.28, 0.38)
+        _box(gate, Vector3(0.22, 3.4, 0.22), Vector3(-5.0, 1.7, 0), Color(0.08, 0.58, 0.75))
+        _box(gate, Vector3(0.22, 3.4, 0.22), Vector3(5.0, 1.7, 0), Color(0.08, 0.58, 0.75))
+        _box(gate, Vector3(10.2, 0.24, 0.22), Vector3(0, 3.4, 0), Color(0.08, 0.58, 0.75))
+        var area := Area3D.new()
+        area.position = Vector3(0, 1.5, 0)
+        var shape_node := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = Vector3(10.0, 4.0, 4.0)
+        shape_node.shape = shape
+        area.add_child(shape_node)
+        gate.add_child(area)
+        checkpoint_zones.append(area)
+
+func _check_checkpoint_progress() -> void:
+    if checkpoint_index >= checkpoint_zones.size():
+        return
+    var zone := checkpoint_zones[checkpoint_index]
+    if absf(bike.global_position.z - zone.global_position.z) < 5.0:
+        if absf(bike.global_position.x - zone.global_position.x) < 6.0:
+            checkpoint_index += 1
+            if checkpoint_label != null:
+                checkpoint_label.text = "CHECKPOINT  " + str(checkpoint_index) + " / " + str(checkpoint_zones.size())
+            _play_checkpoint_tone()
+
+func _toggle_menu() -> void:
+    game_started = not game_started
+    if menu_panel != null:
+        menu_panel.visible = not game_started
+
+func _restart_track() -> void:
+    bike.position = Vector3(_road_x(0.0), _height(_road_x(0.0), 0.0) + 1.1, 0.0)
+    bike.rotation = Vector3.ZERO
+    speed = 0.0
+    steer = 0.0
+    checkpoint_index = 0
+    game_started = true
+    if menu_panel != null:
+        menu_panel.visible = false
+
+func _make_audio() -> void:
+    var generator := AudioStreamGenerator.new()
+    generator.mix_rate = 22050.0
+    generator.buffer_length = 0.15
+    engine_player = AudioStreamPlayer.new()
+    engine_player.stream = generator
+    engine_player.volume_db = -13.0
+    add_child(engine_player)
+    engine_player.play()
+    engine_playback = engine_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+func _update_engine_audio(delta: float) -> void:
+    if engine_playback == null:
+        return
+    audio_clock += delta
+    var frames := engine_playback.get_frames_available()
+    var frequency := 42.0 + speed * 3.2
+    for i in range(frames):
+        audio_phase += TAU * frequency / 22050.0
+        var envelope := 0.10 + minf(speed / MAX_SPEED, 1.0) * 0.14
+        var sample := sin(audio_phase) * envelope + sin(audio_phase * 2.01) * envelope * 0.22
+        engine_playback.push_frame(Vector2(sample, sample))
+
+func _play_checkpoint_tone() -> void:
+    # Short celebratory pitch sweep layered over the procedural engine tone.
+    if engine_playback == null:
+        return
+    for i in range(900):
+        var t := float(i) / 22050.0
+        var freq := 660.0 + 260.0 * (float(i) / 900.0)
+        var sample := sin(TAU * freq * t) * 0.18
+        engine_playback.push_frame(Vector2(sample, sample))
