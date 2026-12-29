@@ -2,6 +2,7 @@ config_version=5
 
 [application]
 config/name="DZ MOTO VERSE"
+config/icon="res://assets/dz-moto-verse-logo.svg"
 run/main_scene="res://scenes/main.tscn"
 
 [display]
