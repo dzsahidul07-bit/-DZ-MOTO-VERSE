@@ -440,14 +440,47 @@ func _make_bike() -> void:
     rider_root.add_child(rider_leg_r)
     _box(rider_leg_l, Vector3(0.17, 0.56, 0.18), Vector3(0, -0.28, -0.18), Color(0.07, 0.08, 0.1)).rotation_degrees.x = -48
     _box(rider_leg_r, Vector3(0.17, 0.56, 0.18), Vector3(0, -0.28, -0.18), Color(0.07, 0.08, 0.1)).rotation_degrees.x = -48
+    # Rider finishing details: neck, chest panel, gloves, boots and a forward-facing visor.
+    var neck := MeshInstance3D.new()
+    var neck_mesh := CylinderMesh.new()
+    neck_mesh.top_radius = 0.105
+    neck_mesh.bottom_radius = 0.12
+    neck_mesh.height = 0.20
+    neck.mesh = neck_mesh
+    neck.position = Vector3(0, 2.52, 0.16)
+    var neck_material := StandardMaterial3D.new()
+    neck_material.albedo_color = Color(0.10, 0.12, 0.15)
+    neck.material_override = neck_material
+    rider_root.add_child(neck)
+
+    var chest_panel := _box(rider_root, Vector3(0.28, 0.34, 0.045), Vector3(0, 2.20, 0.015), Color(0.10, 0.28, 0.46))
+    chest_panel.rotation_degrees.x = -24
+
+    for side in [-1.0, 1.0]:
+        var glove := MeshInstance3D.new()
+        var glove_mesh := SphereMesh.new()
+        glove.mesh = glove_mesh
+        glove.scale = Vector3(0.105, 0.09, 0.13)
+        glove.position = Vector3(side * 0.34, 2.02, -0.48)
+        var glove_material := StandardMaterial3D.new()
+        glove_material.albedo_color = Color(0.035, 0.04, 0.05)
+        glove.material_override = glove_material
+        rider_root.add_child(glove)
+
+        var boot := _box(rider_root, Vector3(0.19, 0.16, 0.32), Vector3(side * 0.23, 1.26, -0.16), Color(0.025, 0.03, 0.04))
+        boot.rotation_degrees.x = -12
+
     var helmet := MeshInstance3D.new()
     helmet.mesh = SphereMesh.new()
     helmet.scale = Vector3(0.25, 0.28, 0.25)
-    helmet.position = Vector3(0, 2.38, -0.12)
+    helmet.position = Vector3(0, 2.70, 0.02)
     var helmet_material := StandardMaterial3D.new()
     helmet_material.albedo_color = Color(0.95, 0.55, 0.04)
     helmet.material_override = helmet_material
-    bike.add_child(helmet)
+    rider_root.add_child(helmet)
+
+    var visor := _box(rider_root, Vector3(0.31, 0.105, 0.055), Vector3(0, 2.68, -0.205), Color(0.035, 0.075, 0.10))
+    visor.rotation_degrees.x = -8
 
 func _make_sport_bike() -> void:
     # A genuinely separate sport-bike silhouette; the shared rider stays mounted to the chassis.
