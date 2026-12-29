@@ -543,7 +543,8 @@ func _load_optional_imported_models() -> void:
 
 func _make_camera() -> void:
     camera = Camera3D.new()
-    camera.position = bike.position + Vector3(0, 5.5, 9.0)
+    camera.position = bike.position + Vector3(0, 4.8, 8.2)
+    camera.fov = 72.0
     camera.current = true
     add_child(camera)
 
@@ -552,44 +553,72 @@ func _make_ui() -> void:
     add_child(layer)
 
     var panel := PanelContainer.new()
-    panel.position = Vector2(16, 12)
-    panel.custom_minimum_size = Vector2(230, 0)
+    panel.position = Vector2(18, 16)
+    panel.custom_minimum_size = Vector2(250, 0)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.015, 0.035, 0.055, 0.78)
+    panel_style.border_color = Color(0.22, 0.72, 0.96, 0.9)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(12)
+    panel.add_theme_stylebox_override("panel", panel_style)
     layer.add_child(panel)
     var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 3)
     panel.add_child(column)
     var title := Label.new()
     title.text = "DZ MOTO VERSE"
-    title.add_theme_font_size_override("font_size", 18)
+    title.add_theme_font_size_override("font_size", 19)
+    title.add_theme_color_override("font_color", Color(0.45, 0.85, 1.0))
     column.add_child(title)
-    speed_label = Label.new()
-    speed_label.text = "0 km/h"
-    speed_label.add_theme_font_size_override("font_size", 25)
-    column.add_child(speed_label)
     mode_label = Label.new()
     mode_label.text = "DIRT BIKE  •  OFF-ROAD"
+    mode_label.add_theme_font_size_override("font_size", 13)
     column.add_child(mode_label)
     checkpoint_label = Label.new()
     checkpoint_label.text = "CHECKPOINT  0 / 4"
+    checkpoint_label.add_theme_font_size_override("font_size", 14)
     column.add_child(checkpoint_label)
 
-    # Landscape HUD: menu at top-right, driving controls at both bottom corners.
+    var speed_panel := PanelContainer.new()
+    speed_panel.anchor_left = 1.0
+    speed_panel.anchor_right = 1.0
+    speed_panel.offset_left = -190.0
+    speed_panel.offset_right = -18.0
+    speed_panel.offset_top = 16.0
+    speed_panel.offset_bottom = 92.0
+    var speed_style := StyleBoxFlat.new()
+    speed_style.bg_color = Color(0.012, 0.025, 0.04, 0.82)
+    speed_style.border_color = Color(0.12, 0.72, 0.95, 0.95)
+    speed_style.set_border_width_all(2)
+    speed_style.set_corner_radius_all(14)
+    speed_panel.add_theme_stylebox_override("panel", speed_style)
+    layer.add_child(speed_panel)
+    speed_label = Label.new()
+    speed_label.text = "0 km/h"
+    speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    speed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    speed_label.add_theme_font_size_override("font_size", 28)
+    speed_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+    speed_panel.add_child(speed_label)
+
     var menu_button := Button.new()
-    menu_button.text = "MENU"
+    menu_button.text = "Ⅱ"
+    menu_button.add_theme_font_size_override("font_size", 24)
     menu_button.anchor_left = 1.0
     menu_button.anchor_right = 1.0
-    menu_button.offset_left = -112.0
-    menu_button.offset_right = -16.0
-    menu_button.offset_top = 14.0
-    menu_button.offset_bottom = 62.0
+    menu_button.offset_left = -76.0
+    menu_button.offset_right = -18.0
+    menu_button.offset_top = 108.0
+    menu_button.offset_bottom = 166.0
     menu_button.pressed.connect(_toggle_menu)
     layer.add_child(menu_button)
 
-    _add_touch_button(layer, "BIKE", Vector2(16, -184), "mode")
-    _add_touch_button(layer, "◀", Vector2(16, -96), "left")
-    _add_touch_button(layer, "▶", Vector2(108, -96), "right")
-    _add_touch_button(layer, "REV", Vector2(-310, -96), "reverse")
-    _add_touch_button(layer, "BRAKE", Vector2(-210, -96), "brake")
-    _add_touch_button(layer, "RIDE", Vector2(-108, -96), "go")
+    _add_touch_button(layer, "BIKE", Vector2(18, -190), "mode")
+    _add_touch_button(layer, "◀", Vector2(18, -112), "left")
+    _add_touch_button(layer, "▶", Vector2(112, -112), "right")
+    _add_touch_button(layer, "REV", Vector2(-310, -112), "reverse")
+    _add_touch_button(layer, "BRAKE", Vector2(-210, -112), "brake")
+    _add_touch_button(layer, "RIDE", Vector2(-108, -112), "go")
 
     menu_panel = PanelContainer.new()
     menu_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -622,16 +651,15 @@ func _make_ui() -> void:
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
     button.text = caption
-    var diameter := 82.0
+    var diameter := 88.0
     if action == "go":
-        diameter = 108.0
+        diameter = 112.0
     elif action == "brake" or action == "reverse":
-        diameter = 88.0
+        diameter = 96.0
     button.custom_minimum_size = Vector2(diameter, diameter)
-    button.add_theme_font_size_override("font_size", 19 if action != "go" else 21)
-    button.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
-    button.add_theme_color_override("font_hover_color", Color.WHITE)
-    button.add_theme_color_override("font_pressed_color", Color(1.0, 0.92, 0.65, 1.0))
+    button.add_theme_font_size_override("font_size", 19 if action != "go" else 22)
+    button.add_theme_color_override("font_color", Color.WHITE)
+    button.add_theme_color_override("font_pressed_color", Color(1.0, 0.9, 0.45))
     button.focus_mode = Control.FOCUS_NONE
     button.anchor_left = 0.0 if offset.x >= 0.0 else 1.0
     button.anchor_right = button.anchor_left
@@ -639,22 +667,21 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
     button.anchor_bottom = 1.0
     button.position = offset
     var normal := StyleBoxFlat.new()
-    normal.bg_color = Color(0.035, 0.055, 0.075, 0.72)
-    normal.border_color = Color(0.72, 0.84, 0.94, 0.88)
-    normal.set_border_width_all(2)
+    normal.bg_color = Color(0.015, 0.045, 0.075, 0.84)
+    normal.border_color = Color(0.08, 0.68, 0.98, 1.0)
+    normal.set_border_width_all(3)
     normal.set_corner_radius_all(int(diameter * 0.5))
-    normal.shadow_color = Color(0.0, 0.0, 0.0, 0.38)
-    normal.shadow_size = 5
+    normal.shadow_color = Color(0.0, 0.0, 0.0, 0.5)
+    normal.shadow_size = 7
     var pressed := normal.duplicate() as StyleBoxFlat
-    pressed.bg_color = Color(0.10, 0.43, 0.72, 0.92)
-    pressed.border_color = Color(1.0, 0.88, 0.35, 1.0)
+    pressed.bg_color = Color(0.02, 0.34, 0.62, 0.96)
+    pressed.border_color = Color(1.0, 0.86, 0.25, 1.0)
     var hover := normal.duplicate() as StyleBoxFlat
-    hover.bg_color = Color(0.08, 0.22, 0.34, 0.88)
+    hover.bg_color = Color(0.04, 0.18, 0.29, 0.94)
     button.add_theme_stylebox_override("normal", normal)
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_stylebox_override("pressed", pressed)
     button.add_theme_stylebox_override("focus", normal)
-    # Touches are handled in _input so multiple fingers can hold separate controls.
     button.mouse_filter = Control.MOUSE_FILTER_IGNORE
     layer.add_child(button)
     touch_controls.append({"button": button, "action": action})
