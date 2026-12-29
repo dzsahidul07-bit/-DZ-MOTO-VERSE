@@ -533,18 +533,10 @@ func _load_optional_imported_models() -> void:
                     if child != sport_model and child is Node3D:
                         (child as Node3D).visible = false
 
-    if ResourceLoader.exists(rider_path):
-        var rider_pack := load(rider_path) as PackedScene
-        if rider_pack != null:
-            var rider_model := rider_pack.instantiate() as Node3D
-            if rider_model != null:
-                rider_model.name = "ImportedRiggedRider"
-                rider_model.position = Vector3.ZERO
-                bike.add_child(rider_model)
-                if rider_root != null:
-                    rider_root.visible = false
-                # Skeleton/animation tracks from the GLB are preserved on import.
-                # Full IK targets and bone mapping require the supplied rig's exact bone names.
+    # The available rider GLB is a generic walking character, not a motorcycle
+    # riding rig. Do not mount it on the bike: keep the seated procedural rider
+    # visible until a genuine riding-pose skeleton with mapped bones is supplied.
+    # This avoids shipping a standing/walking character floating over the bike.
 
 func _make_camera() -> void:
     camera = Camera3D.new()
