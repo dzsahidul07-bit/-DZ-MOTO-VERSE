@@ -7,7 +7,7 @@ var camera: Camera3D
 var speed := 0.0
 var steer := 0.0
 var speed_label: Label
-var touch := {"left": false, "right": false, "go": false, "brake": false}
+var touch := {"left": false, "right": false, "go": false, "brake": false, "reverse": false}
 var terrain_noise := FastNoiseLite.new()
 var wheels: Array[MeshInstance3D] = []
 var bike_frame: Node3D
@@ -64,6 +64,7 @@ func _ready() -> void:
 func _setup_input() -> void:
     _add_key_action("accelerate", [KEY_W, KEY_UP])
     _add_key_action("brake", [KEY_S, KEY_DOWN])
+    _add_key_action("reverse", [KEY_R])
     _add_key_action("steer_left", [KEY_A, KEY_LEFT])
     _add_key_action("steer_right", [KEY_D, KEY_RIGHT])
 
@@ -584,7 +585,8 @@ func _make_ui() -> void:
     _add_touch_button(layer, "BIKE", Vector2(16, -184), "mode")
     _add_touch_button(layer, "◀", Vector2(16, -96), "left")
     _add_touch_button(layer, "▶", Vector2(108, -96), "right")
-    _add_touch_button(layer, "BRAKE", Vector2(-214, -96), "brake")
+    _add_touch_button(layer, "REV", Vector2(-310, -96), "reverse")
+    _add_touch_button(layer, "BRAKE", Vector2(-210, -96), "brake")
     _add_touch_button(layer, "RIDE", Vector2(-108, -96), "go")
 
     menu_panel = PanelContainer.new()
@@ -619,7 +621,7 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
     var button := Button.new()
     button.text = caption
     button.custom_minimum_size = Vector2(88, 72)
-    if action == "go" or action == "brake":
+    if action == "go" or action == "brake" or action == "reverse":
         button.custom_minimum_size = Vector2(96, 72)
     button.add_theme_font_size_override("font_size", 18)
     button.focus_mode = Control.FOCUS_NONE
@@ -655,9 +657,15 @@ func _physics_process(delta: float) -> void:
         return
     var go: bool = Input.is_action_pressed("accelerate") or bool(touch["go"])
     var stop: bool = Input.is_action_pressed("brake") or bool(touch["brake"])
+    var reverse: bool = Input.is_action_pressed("reverse") or bool(touch["reverse"])
     var left: bool = Input.is_action_pressed("steer_left") or bool(touch["left"])
     var right: bool = Input.is_action_pressed("steer_right") or bool(touch["right"])
-    speed = move_toward(speed, MAX_SPEED if go else 0.0, (16.0 if go else 8.0) * delta)
+    if reverse:
+        speed = move_toward(speed, -8.0, 12.0 * delta)
+    elif go:
+        speed = move_toward(speed, MAX_SPEED, 16.0 * delta)
+    else:
+        speed = move_toward(speed, 0.0, 8.0 * delta)
     if stop:
         speed = move_toward(speed, 0.0, 28.0 * delta)
     steer = move_toward(steer, float(right) - float(left), 5.0 * delta)
@@ -721,7 +729,7 @@ func _physics_process(delta: float) -> void:
         rider_leg_r.rotation.x = -sin(suspension_clock * 0.7) * 0.025
     camera.position = camera.position.lerp(bike.position + Vector3(0, 5.0, 9.5), 4.0 * delta)
     camera.look_at(bike.position + Vector3(0, 1.2, -8))
-    speed_label.text = str(round(speed * 3.6)) + " km/h"
+    speed_label.text = str(round(absf(speed) * 3.6)) + (" km/h  •  REV" if speed < -0.1 else " km/h")
     if checkpoint_label != null:
         checkpoint_label.text = "CHECKPOINT  " + str(checkpoint_index) + " / " + str(checkpoint_zones.size())
     _update_engine_audio(delta)
@@ -788,7 +796,7 @@ func _update_engine_audio(delta: float) -> void:
         return
     audio_clock += delta
     var frames := engine_playback.get_frames_available()
-    var frequency := 42.0 + speed * 3.2
+    var frequency := 42.0 + absf(speed) * 3.2
     for i in range(frames):
         audio_phase += TAU * frequency / 22050.0
         var envelope := 0.10 + minf(speed / MAX_SPEED, 1.0) * 0.14
