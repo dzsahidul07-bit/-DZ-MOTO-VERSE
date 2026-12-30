@@ -391,8 +391,9 @@ func _make_roadside_details() -> void:
             var marker := _box(self, Vector3(0.12, 0.035, 2.2), Vector3(x, _height(x, z) + 0.49, float(z)), Color(0.82, 0.84, 0.82))
             marker.rotation.y = atan2(_road_x(float(z - 4)) - center, -4.0)
             var reflector := _box(self, Vector3(0.10, 0.24, 0.08), Vector3(center + side * 6.0, _height(center + side * 6.0, z) + 1.15, float(z)), Color(1.0, 0.62, 0.18))
-            reflector.material_override.emission_enabled = true
-            reflector.material_override.emission = Color(0.55, 0.18, 0.025)
+            var reflector_mat := reflector.material_override as StandardMaterial3D
+            reflector_mat.emission_enabled = true
+            reflector_mat.emission = Color(0.55, 0.18, 0.025)
 
 func _make_mountain_backdrop() -> void:
     # Layered distant ridgelines add depth without heavy geometry on mobile.
