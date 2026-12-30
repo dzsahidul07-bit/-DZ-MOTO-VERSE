@@ -62,6 +62,9 @@ jobs:
           test -s godot/assets/bikes/dirt-bike.glb
           test -s godot/assets/bikes/sport-bike.glb
 
+      - name: Fetch licensed rigged motorcycle rider and animations
+        run: python3 scripts/fetch_rigged_rider.py
+
       - name: Convert downloaded GLBs for Godot compatibility
         run: |
           npm install --global @gltf-transform/cli
