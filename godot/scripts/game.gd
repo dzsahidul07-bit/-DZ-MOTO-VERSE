@@ -374,7 +374,7 @@ func _make_road_curbs() -> void:
     for side in [-1.0, 1.0]:
         for z in range(-996, 96, 8):
             var center := _road_x(float(z) - 2.0)
-            var x := center + side * 4.78
+            var x: float = center + side * 4.78
             var curb := _box(self, Vector3(0.42, 0.13, 4.0), Vector3(x, _raw_height(center, float(z)) + 0.39, float(z) - 2.0), Color(0.78, 0.10, 0.075) if int(absf(float(z)) / 8.0) % 2 == 0 else Color(0.88, 0.88, 0.82))
             curb.rotation.y = atan2(_road_x(float(z) - 6.0) - center, -6.0)
             var curb_mat := curb.material_override as StandardMaterial3D
@@ -390,8 +390,8 @@ func _make_roadside_details() -> void:
             var z_next := float(z - 3)
             var center_a := _road_x(float(z))
             var center_b := _road_x(z_next)
-            var x_a := center_a + side * 6.0
-            var x_b := center_b + side * 6.0
+            var x_a: float = center_a + side * 6.0
+            var x_b: float = center_b + side * 6.0
             var y_a := maxf(_height(x_a, z), _height(x_a + side * 0.3, z)) + 0.95
             var y_b := maxf(_height(x_b, z_next), _height(x_b + side * 0.3, z_next)) + 0.95
             var a := Vector3(x_a, y_a, z)
@@ -414,7 +414,7 @@ func _make_roadside_details() -> void:
     for z in range(-990, 90, 12):
         var center := _road_x(float(z))
         for side in [-1.0, 1.0]:
-            var x := center + side * 4.72
+            var x: float = center + side * 4.72
             var marker := _box(self, Vector3(0.12, 0.035, 2.2), Vector3(x, _height(x, z) + 0.49, float(z)), Color(0.82, 0.84, 0.82))
             marker.rotation.y = atan2(_road_x(float(z - 4)) - center, -4.0)
             var reflector := _box(self, Vector3(0.10, 0.24, 0.08), Vector3(center + side * 6.0, _height(center + side * 6.0, z) + 1.15, float(z)), Color(1.0, 0.62, 0.18))
@@ -430,7 +430,7 @@ func _make_mountain_backdrop() -> void:
         var surface := SurfaceTool.new()
         surface.begin(Mesh.PRIMITIVE_TRIANGLES)
         var base_z := -1020.0 - float(layer_index) * 35.0
-        var base_color := [Color(0.18, 0.25, 0.29), Color(0.15, 0.22, 0.25), Color(0.11, 0.17, 0.19)][layer_index]
+        var base_color: Color = [Color(0.18, 0.25, 0.29), Color(0.15, 0.22, 0.25), Color(0.11, 0.17, 0.19)][layer_index]
         var x := -260.0
         while x < 261.0:
             var width := rng.randf_range(18.0, 42.0)
