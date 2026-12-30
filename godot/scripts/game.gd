@@ -23,6 +23,7 @@ var rear_suspension_velocity := 0.0
 var rider_root: Node3D
 var imported_rider: Node3D
 var imported_rider_skeleton: Skeleton3D
+var rider_skeleton: Skeleton3D
 var rider_ik_targets: Dictionary = {}
 var rider_arm_l: Node3D
 var rider_arm_r: Node3D
@@ -593,51 +594,95 @@ func _make_bike() -> void:
     _make_rider_gear()
 
 func _make_rider_ik_rig() -> void:
-    for side in [-1.0, 1.0]:
-        for segment in ["upper", "forearm"]:
-            var bone := MeshInstance3D.new()
-            var capsule := CapsuleMesh.new()
-            capsule.radius = 0.075
-            capsule.height = 0.48
-            bone.mesh = capsule
-            bone.name = ("L_" if side < 0.0 else "R_") + segment
-            var mat := StandardMaterial3D.new()
-            mat.albedo_color = Color(0.045, 0.12, 0.20) if segment == "upper" else Color(0.07, 0.085, 0.10)
-            mat.roughness = 0.68
-            bone.material_override = mat
-            rider_root.add_child(bone)
+    # A real Godot Skeleton3D with four two-joint chains. Limb meshes are
+    # attached to bones, so SkeletonIK3D moves the visible arms and legs.
+    rider_arm_l.visible = false
+    rider_arm_r.visible = false
+    rider_leg_l.visible = false
+    rider_leg_r.visible = false
+    rider_skeleton = Skeleton3D.new()
+    rider_skeleton.name = "RiderSkeleton"
+    rider_root.add_child(rider_skeleton)
+
+    var left_arm := _add_rider_bone("LeftArm", -1, Vector3(-0.29, 2.36, 0.08))
+    var left_fore := _add_rider_bone("LeftForeArm", left_arm, Vector3(-0.10, -0.30, -0.35))
+    _add_rider_bone("LeftHand", left_fore, Vector3(-0.06, -0.17, -0.41))
+    var right_arm := _add_rider_bone("RightArm", -1, Vector3(0.29, 2.36, 0.08))
+    var right_fore := _add_rider_bone("RightForeArm", right_arm, Vector3(0.10, -0.30, -0.35))
+    _add_rider_bone("RightHand", right_fore, Vector3(0.06, -0.17, -0.41))
+
+    var left_hip := _add_rider_bone("LeftUpLeg", -1, Vector3(-0.20, 1.82, 0.22))
+    var left_knee := _add_rider_bone("LeftLeg", left_hip, Vector3(-0.04, -0.30, -0.16))
+    _add_rider_bone("LeftFoot", left_knee, Vector3(-0.02, -0.26, -0.22))
+    var right_hip := _add_rider_bone("RightUpLeg", -1, Vector3(0.20, 1.82, 0.22))
+    var right_knee := _add_rider_bone("RightLeg", right_hip, Vector3(0.04, -0.30, -0.16))
+    _add_rider_bone("RightFoot", right_knee, Vector3(0.02, -0.26, -0.22))
+
+    _attach_rider_limb("LeftArm", Vector3(-0.10, -0.30, -0.35), 0.075, Color(0.045, 0.12, 0.20))
+    _attach_rider_limb("LeftForeArm", Vector3(-0.06, -0.17, -0.41), 0.068, Color(0.07, 0.085, 0.10))
+    _attach_rider_limb("RightArm", Vector3(0.10, -0.30, -0.35), 0.075, Color(0.045, 0.12, 0.20))
+    _attach_rider_limb("RightForeArm", Vector3(0.06, -0.17, -0.41), 0.068, Color(0.07, 0.085, 0.10))
+    _attach_rider_limb("LeftUpLeg", Vector3(-0.04, -0.30, -0.16), 0.105, Color(0.045, 0.12, 0.20))
+    _attach_rider_limb("LeftLeg", Vector3(-0.02, -0.26, -0.22), 0.085, Color(0.07, 0.085, 0.10))
+    _attach_rider_limb("RightUpLeg", Vector3(0.04, -0.30, -0.16), 0.105, Color(0.045, 0.12, 0.20))
+    _attach_rider_limb("RightLeg", Vector3(0.02, -0.26, -0.22), 0.085, Color(0.07, 0.085, 0.10))
+
+    _start_rider_ik("LeftArm", "LeftHand", "left_arm", Vector3(-0.46, 1.88, -0.68))
+    _start_rider_ik("RightArm", "RightHand", "right_arm", Vector3(0.46, 1.88, -0.68))
+    _start_rider_ik("LeftUpLeg", "LeftFoot", "left_leg", Vector3(-0.23, 1.17, -0.28))
+    _start_rider_ik("RightUpLeg", "RightFoot", "right_leg", Vector3(0.23, 1.17, -0.28))
     _update_rider_ik()
 
-func _place_ik_bone(bone_name: String, start: Vector3, finish: Vector3) -> void:
-    var bone := rider_root.get_node_or_null(bone_name) as MeshInstance3D
-    if bone == null:
-        return
-    var direction := finish - start
-    if direction.length_squared() < 0.0001:
-        return
-    bone.position = (start + finish) * 0.5
-    bone.rotation = Quaternion(Vector3.UP, direction.normalized()).get_euler()
-    var capsule := bone.mesh as CapsuleMesh
-    capsule.height = maxf(0.24, direction.length() + 0.12)
+func _add_rider_bone(bone_name: String, parent_index: int, local_position: Vector3) -> int:
+    var index := rider_skeleton.get_bone_count()
+    rider_skeleton.add_bone(bone_name)
+    rider_skeleton.set_bone_parent(index, parent_index)
+    rider_skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, local_position))
+    return index
+
+func _attach_rider_limb(bone_name: String, child_offset: Vector3, radius: float, color: Color) -> void:
+    var attachment := BoneAttachment3D.new()
+    attachment.name = bone_name + "Visual"
+    attachment.bone_name = bone_name
+    rider_skeleton.add_child(attachment)
+    var segment := MeshInstance3D.new()
+    var capsule := CapsuleMesh.new()
+    capsule.radius = radius
+    capsule.height = maxf(0.25, child_offset.length() + radius * 2.0)
+    segment.mesh = capsule
+    segment.position = child_offset * 0.5
+    segment.rotation = Quaternion(Vector3.UP, child_offset.normalized()).get_euler()
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.68
+    segment.material_override = material
+    attachment.add_child(segment)
+
+func _start_rider_ik(root_bone: String, tip_bone: String, target_key: String, target_position: Vector3) -> void:
+    var target := Node3D.new()
+    target.name = "RiderIKTarget_" + target_key
+    target.position = target_position * rider_root.scale
+    bike.add_child(target)
+    rider_ik_targets[target_key] = target
+    var solver := SkeletonIK3D.new()
+    solver.name = "RiderIK_" + target_key
+    solver.root_bone = root_bone
+    solver.tip_bone = tip_bone
+    solver.target_node = rider_skeleton.get_path_to(target)
+    solver.override_tip_basis = true
+    solver.use_magnet = true
+    solver.magnet = Vector3(0.0, 0.35, -0.5) if "arm" in target_key else Vector3(0.0, 0.2, 0.45)
+    rider_skeleton.add_child(solver)
+    solver.start()
 
 func _update_rider_ik() -> void:
     if rider_root == null or bike == null:
         return
-    for side in [-1.0, 1.0]:
-        var shoulder := Vector3(side * 0.29, 2.36, 0.08)
-        var wrist := Vector3(side * 0.46 + steer * 0.12, 1.88, -0.68)
-        var upper_len := 0.36
-        var fore_len := 0.39
-        var delta_to_target := wrist - shoulder
-        var distance := clampf(delta_to_target.length(), 0.08, upper_len + fore_len - 0.015)
-        var axis := delta_to_target.normalized()
-        var bend := Vector3(side, 0.18, -0.32).normalized()
-        var along := (upper_len * upper_len - fore_len * fore_len + distance * distance) / (2.0 * distance)
-        var height := sqrt(maxf(0.0, upper_len * upper_len - along * along))
-        var elbow := shoulder + axis * along + bend * height
-        var prefix := "L_" if side < 0.0 else "R_"
-        _place_ik_bone(prefix + "upper", shoulder, elbow)
-        _place_ik_bone(prefix + "forearm", elbow, wrist)
+    var scale_factor := rider_root.scale.x
+    if rider_ik_targets.has("left_arm"):
+        (rider_ik_targets["left_arm"] as Node3D).position = Vector3(-0.46 + steer * 0.12, 1.88, -0.68) * scale_factor
+    if rider_ik_targets.has("right_arm"):
+        (rider_ik_targets["right_arm"] as Node3D).position = Vector3(0.46 + steer * 0.12, 1.88, -0.68) * scale_factor
 
 func _make_rider_gear() -> void:
     # Add layered racing suit details to the articulated seated rider.
@@ -654,22 +699,6 @@ func _make_rider_gear() -> void:
     var chest_inner := _box(rider_root, Vector3(0.20, 0.22, 0.035), Vector3(0, 2.19, -0.06), carbon)
     chest_inner.rotation_degrees.x = -24
     for side in [-1.0, 1.0]:
-        var elbow := _box(rider_root, Vector3(0.17, 0.18, 0.18), Vector3(side * 0.40, 2.05, -0.27), carbon)
-        elbow.rotation_degrees.z = side * 12.0
-        var knee := _box(rider_root, Vector3(0.19, 0.24, 0.22), Vector3(side * 0.24, 1.47, 0.04), suit_blue)
-        knee.rotation_degrees.x = -34
-        var knee_slider := MeshInstance3D.new()
-        knee_slider.mesh = SphereMesh.new()
-        knee_slider.scale = Vector3(0.12, 0.15, 0.08)
-        knee_slider.position = Vector3(side * 0.31, 1.46, -0.05)
-        var slider_mat := StandardMaterial3D.new()
-        slider_mat.albedo_color = metal
-        slider_mat.metallic = 0.7
-        knee_slider.material_override = slider_mat
-        rider_root.add_child(knee_slider)
-        var boot_toe := _box(rider_root, Vector3(0.18, 0.12, 0.24), Vector3(side * 0.23, 1.24, -0.31), suit_dark)
-        boot_toe.rotation_degrees.x = -8
-        var boot_sole := _box(rider_root, Vector3(0.19, 0.045, 0.30), Vector3(side * 0.23, 1.17, -0.28), carbon)
         var glove_cuff := _box(rider_root, Vector3(0.13, 0.12, 0.14), Vector3(side * 0.45, 1.91, -0.59), suit_blue)
         glove_cuff.rotation_degrees.x = -35
     # Helmet shell, crown ridge and chin guard details.
