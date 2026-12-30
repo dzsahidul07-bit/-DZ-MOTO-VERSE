@@ -589,6 +589,53 @@ func _make_bike() -> void:
     visor.rotation_degrees.x = -8
     _make_rider_gear()
 
+func _make_rider_ik_rig() -> void:
+    for side in [-1.0, 1.0]:
+        for segment in ["upper", "forearm"]:
+            var bone := MeshInstance3D.new()
+            var capsule := CapsuleMesh.new()
+            capsule.radius = 0.075
+            capsule.height = 0.48
+            bone.mesh = capsule
+            bone.name = ("L_" if side < 0.0 else "R_") + segment
+            var mat := StandardMaterial3D.new()
+            mat.albedo_color = Color(0.045, 0.12, 0.20) if segment == "upper" else Color(0.07, 0.085, 0.10)
+            mat.roughness = 0.68
+            bone.material_override = mat
+            rider_root.add_child(bone)
+    _update_rider_ik()
+
+func _place_ik_bone(bone_name: String, start: Vector3, finish: Vector3) -> void:
+    var bone := rider_root.get_node_or_null(bone_name) as MeshInstance3D
+    if bone == null:
+        return
+    var direction := finish - start
+    if direction.length_squared() < 0.0001:
+        return
+    bone.position = (start + finish) * 0.5
+    bone.rotation = Quaternion(Vector3.UP, direction.normalized()).get_euler()
+    var capsule := bone.mesh as CapsuleMesh
+    capsule.height = maxf(0.24, direction.length() + 0.12)
+
+func _update_rider_ik() -> void:
+    if rider_root == null or bike == null:
+        return
+    for side in [-1.0, 1.0]:
+        var shoulder := Vector3(side * 0.29, 2.36, 0.08)
+        var wrist := Vector3(side * 0.46 + steer * 0.12, 1.88, -0.68)
+        var upper_len := 0.36
+        var fore_len := 0.39
+        var delta_to_target := wrist - shoulder
+        var distance := clampf(delta_to_target.length(), 0.08, upper_len + fore_len - 0.015)
+        var axis := delta_to_target.normalized()
+        var bend := Vector3(side, 0.18, -0.32).normalized()
+        var along := (upper_len * upper_len - fore_len * fore_len + distance * distance) / (2.0 * distance)
+        var height := sqrt(maxf(0.0, upper_len * upper_len - along * along))
+        var elbow := shoulder + axis * along + bend * height
+        var prefix := "L_" if side < 0.0 else "R_"
+        _place_ik_bone(prefix + "upper", shoulder, elbow)
+        _place_ik_bone(prefix + "forearm", elbow, wrist)
+
 func _make_rider_gear() -> void:
     # Add layered racing suit details to the articulated seated rider.
     var suit_dark := Color(0.025, 0.045, 0.065)
@@ -908,6 +955,7 @@ func _physics_process(delta: float) -> void:
     bike.velocity.z = -speed
     bike.velocity.y = 0.0
     bike.move_and_slide()
+    _update_rider_ik()
     var road_center := _road_x(bike.position.z)
     bike.position.x = clampf(bike.position.x, road_center - 7.5, road_center + 7.5)
     if bike.position.z < TRACK_END_Z:
