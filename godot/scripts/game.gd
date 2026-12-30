@@ -21,6 +21,9 @@ var rear_suspension := 0.0
 var front_suspension_velocity := 0.0
 var rear_suspension_velocity := 0.0
 var rider_root: Node3D
+var imported_rider: Node3D
+var imported_rider_skeleton: Skeleton3D
+var rider_ik_targets: Dictionary = {}
 var rider_arm_l: Node3D
 var rider_arm_r: Node3D
 var rider_leg_l: Node3D
@@ -755,6 +758,58 @@ func _load_optional_imported_models() -> void:
                 for child in sport_visual.get_children():
                     if child != sport_model and child is Node3D:
                         (child as Node3D).visible = false
+
+    # Load the licensed, skinned Poly Molly rider; keep the primitive rider hidden.
+    if ResourceLoader.exists(rider_path):
+        var rider_pack := load(rider_path) as PackedScene
+        if rider_pack != null:
+            imported_rider = rider_pack.instantiate() as Node3D
+            if imported_rider != null:
+                imported_rider.name = "ImportedSkinnedRider"
+                imported_rider.position = Vector3(0.0, 0.08, 0.12)
+                imported_rider.scale = Vector3.ONE * 1.30
+                bike.add_child(imported_rider)
+                if rider_root != null:
+                    rider_root.visible = false
+                imported_rider_skeleton = imported_rider.find_child("Skeleton3D", true, false) as Skeleton3D
+                var rider_anim := imported_rider.find_child("AnimationPlayer", true, false) as AnimationPlayer
+                if rider_anim != null:
+                    var chosen := ""
+                    for clip in ["Drive Low", "Sit Low", "Idle"]:
+                        if rider_anim.has_animation(clip):
+                            chosen = clip
+                            break
+                    if chosen != "":
+                        rider_anim.play(chosen)
+                if imported_rider_skeleton != null:
+                    _setup_imported_rider_ik(imported_rider_skeleton)
+
+func _setup_imported_rider_ik(skeleton: Skeleton3D) -> void:
+    # Real Skeleton3D bone-chain IK: arms reach the grips and legs reach the pegs.
+    var chains := [
+        {"name":"left_arm", "root":"LeftArm", "tip":"LeftHand", "target":Vector3(-0.48, 2.18, -0.80)},
+        {"name":"right_arm", "root":"RightArm", "tip":"RightHand", "target":Vector3(0.48, 2.18, -0.80)},
+        {"name":"left_leg", "root":"LeftUpLeg", "tip":"LeftFoot", "target":Vector3(-0.34, 1.08, 0.08)},
+        {"name":"right_leg", "root":"RightUpLeg", "tip":"RightFoot", "target":Vector3(0.34, 1.08, 0.08)}
+    ]
+    for chain in chains:
+        if skeleton.find_bone(chain.root) < 0 or skeleton.find_bone(chain.tip) < 0:
+            continue
+        var target := Node3D.new()
+        target.name = "IKTarget_" + chain.name
+        target.position = chain.target
+        bike.add_child(target)
+        rider_ik_targets[chain.name] = target
+        var solver := SkeletonIK3D.new()
+        solver.name = "IK_" + chain.name
+        solver.root_bone = chain.root
+        solver.tip_bone = chain.tip
+        solver.target_node = skeleton.get_path_to(target)
+        solver.override_tip_basis = true
+        solver.use_magnet = true
+        solver.magnet_position = Vector3(0.0, 0.35, -0.5) if "arm" in chain.name else Vector3(0.0, 0.2, 0.45)
+        skeleton.add_child(solver)
+        solver.start()
 
 func _make_camera() -> void:
     camera = Camera3D.new()
