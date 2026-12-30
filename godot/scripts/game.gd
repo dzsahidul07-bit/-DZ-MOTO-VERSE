@@ -54,6 +54,8 @@ func _ready() -> void:
     _make_water()
     _make_road()
     _make_road_markings()
+    _make_roadside_details()
+    _make_mountain_backdrop()
     _make_scenery()
     _make_bike()
     _make_sport_bike()
@@ -83,16 +85,32 @@ func _make_world() -> void:
     var environment := Environment.new()
     environment.background_mode = Environment.BG_SKY
     environment.sky = Sky.new()
-    environment.sky.sky_material = ProceduralSkyMaterial.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.075, 0.16, 0.28)
+    sky_material.sky_horizon_color = Color(0.52, 0.64, 0.72)
+    sky_material.ground_bottom_color = Color(0.10, 0.13, 0.12)
+    sky_material.ground_horizon_color = Color(0.34, 0.40, 0.35)
+    sky_material.sun_angle_max = 18.0
+    environment.sky.sky_material = sky_material
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color(0.62, 0.72, 0.82)
-    environment.ambient_light_energy = 0.8
+    environment.ambient_light_color = Color(0.58, 0.67, 0.76)
+    environment.ambient_light_energy = 0.85
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.tonemap_exposure = 1.05
+    environment.tonemap_white = 6.0
+    environment.fog_enabled = true
+    environment.fog_light_color = Color(0.57, 0.65, 0.70)
+    environment.fog_density = 0.0018
+    environment.fog_sky_affect = 0.55
     env.environment = environment
     add_child(env)
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -28, 0)
-    sun.light_energy = 1.35
+    sun.rotation_degrees = Vector3(-42, -32, 0)
+    sun.light_color = Color(1.0, 0.88, 0.72)
+    sun.light_energy = 1.65
     sun.shadow_enabled = true
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun.directional_shadow_max_distance = 150.0
     add_child(sun)
 
 func _height(x: float, z: float) -> float:
@@ -102,11 +120,13 @@ func _height(x: float, z: float) -> float:
 
 func _terrain_color(x: float, z: float, height: float) -> Color:
     var variation := terrain_noise.get_noise_2d(x * 0.12 + 170.0, z * 0.12 - 80.0)
-    var grass := Color(0.13, 0.29, 0.12)
-    var soil := Color(0.30, 0.23, 0.14)
-    var rock := Color(0.36, 0.38, 0.39)
-    var color := grass.lerp(soil, clampf((variation + 0.25) * 0.8, 0.0, 0.7))
-    return color.lerp(rock, clampf((height - 3.0) / 14.0, 0.0, 0.82))
+    var grass := Color(0.105, 0.235, 0.115)
+    var sunlit_grass := Color(0.22, 0.32, 0.16)
+    var soil := Color(0.27, 0.205, 0.14)
+    var rock := Color(0.34, 0.36, 0.37)
+    var color := grass.lerp(sunlit_grass, clampf((variation + 0.45) * 0.7, 0.0, 0.65))
+    color = color.lerp(soil, clampf((absf(variation) - 0.48) * 0.7, 0.0, 0.24))
+    return color.lerp(rock, clampf((height - 5.0) / 12.0, 0.0, 0.72))
 
 func _make_terrain() -> void:
     var surface := SurfaceTool.new()
@@ -185,19 +205,22 @@ func _make_road() -> void:
     for z in range(-1000, 100, 3):
         var x1 := _road_x(float(z))
         var x2 := _road_x(float(z - 3))
-        var a := Vector3(x1 - 5.0, _height(x1, z) + 0.22, z)
-        var b := Vector3(x1 + 5.0, _height(x1, z) + 0.22, z)
-        var c := Vector3(x2 - 5.0, _height(x2, z - 3) + 0.22, z - 3)
-        var d := Vector3(x2 + 5.0, _height(x2, z - 3) + 0.22, z - 3)
+        var y1 := maxf(_height(x1 - 5.0, z), _height(x1 + 5.0, z)) + 0.38
+        var y2 := maxf(_height(x2 - 5.0, z - 3), _height(x2 + 5.0, z - 3)) + 0.38
+        var a := Vector3(x1 - 5.0, y1, z)
+        var b := Vector3(x1 + 5.0, y1, z)
+        var c := Vector3(x2 - 5.0, y2, z - 3)
+        var d := Vector3(x2 + 5.0, y2, z - 3)
         for vertex in [a, c, b, b, c, d]:
-            surface.set_color(Color(0.12, 0.13, 0.14))
+            surface.set_color(Color(0.075, 0.085, 0.095))
             surface.add_vertex(vertex)
     surface.generate_normals()
     var road := MeshInstance3D.new()
     road.mesh = surface.commit()
     var material := StandardMaterial3D.new()
     material.vertex_color_use_as_albedo = true
-    material.roughness = 0.95
+    material.roughness = 0.82
+    material.metallic = 0.04
     road.material_override = material
     add_child(road)
 
@@ -209,10 +232,12 @@ func _make_road_markings() -> void:
         var z1 := z0 - 13.0
         var x0 := _road_x(z0)
         var x1 := _road_x(z1)
-        var a := Vector3(x0 - 0.10, _height(x0, z0) + 0.29, z0)
-        var b := Vector3(x0 + 0.10, _height(x0, z0) + 0.29, z0)
-        var c := Vector3(x1 - 0.10, _height(x1, z1) + 0.29, z1)
-        var d := Vector3(x1 + 0.10, _height(x1, z1) + 0.29, z1)
+        var y0 := maxf(_height(x0 - 5.0, z0), _height(x0 + 5.0, z0)) + 0.45
+        var y1 := maxf(_height(x1 - 5.0, z1), _height(x1 + 5.0, z1)) + 0.45
+        var a := Vector3(x0 - 0.11, y0, z0)
+        var b := Vector3(x0 + 0.11, y0, z0)
+        var c := Vector3(x1 - 0.11, y1, z1)
+        var d := Vector3(x1 + 0.11, y1, z1)
         for vertex in [a, c, b, b, c, d]:
             surface.set_color(Color(0.92, 0.78, 0.34))
             surface.add_vertex(vertex)
@@ -328,6 +353,76 @@ func _make_scenery() -> void:
     post_mat.albedo_color = Color(0.82, 0.78, 0.64)
     post_instance.material_override = post_mat
     add_child(post_instance)
+
+func _make_roadside_details() -> void:
+    # Continuous steel safety rails follow the road edge and make the route read as a race circuit.
+    for side in [-1.0, 1.0]:
+        var rail_surface := SurfaceTool.new()
+        rail_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+        for z in range(-996, 96, 3):
+            var z_next := float(z - 3)
+            var center_a := _road_x(float(z))
+            var center_b := _road_x(z_next)
+            var x_a := center_a + side * 6.0
+            var x_b := center_b + side * 6.0
+            var y_a := maxf(_height(x_a, z), _height(x_a + side * 0.3, z)) + 0.95
+            var y_b := maxf(_height(x_b, z_next), _height(x_b + side * 0.3, z_next)) + 0.95
+            var a := Vector3(x_a, y_a, z)
+            var b := Vector3(x_a + side * 0.12, y_a + 0.12, z)
+            var c := Vector3(x_b, y_b, z_next)
+            var d := Vector3(x_b + side * 0.12, y_b + 0.12, z_next)
+            for vertex in [a, c, b, b, c, d]:
+                rail_surface.set_color(Color(0.58, 0.64, 0.68))
+                rail_surface.add_vertex(vertex)
+        rail_surface.generate_normals()
+        var rail := MeshInstance3D.new()
+        rail.mesh = rail_surface.commit()
+        var rail_mat := StandardMaterial3D.new()
+        rail_mat.vertex_color_use_as_albedo = true
+        rail_mat.metallic = 0.72
+        rail_mat.roughness = 0.32
+        rail.material_override = rail_mat
+        add_child(rail)
+    # Painted edge strips and reflectors.
+    for z in range(-990, 90, 12):
+        var center := _road_x(float(z))
+        for side in [-1.0, 1.0]:
+            var x := center + side * 4.72
+            var marker := _box(self, Vector3(0.12, 0.035, 2.2), Vector3(x, _height(x, z) + 0.49, float(z)), Color(0.82, 0.84, 0.82))
+            marker.rotation.y = atan2(_road_x(float(z - 4)) - center, -4.0)
+            var reflector := _box(self, Vector3(0.10, 0.24, 0.08), Vector3(center + side * 6.0, _height(center + side * 6.0, z) + 1.15, float(z)), Color(1.0, 0.62, 0.18))
+            reflector.material_override.emission_enabled = true
+            reflector.material_override.emission = Color(0.55, 0.18, 0.025)
+
+func _make_mountain_backdrop() -> void:
+    # Layered distant ridgelines add depth without heavy geometry on mobile.
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 77311
+    for layer_index in range(3):
+        var surface := SurfaceTool.new()
+        surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+        var base_z := -1020.0 - float(layer_index) * 35.0
+        var base_color := [Color(0.18, 0.25, 0.29), Color(0.15, 0.22, 0.25), Color(0.11, 0.17, 0.19)][layer_index]
+        var x := -260.0
+        while x < 261.0:
+            var width := rng.randf_range(18.0, 42.0)
+            var peak := rng.randf_range(24.0, 76.0) - float(layer_index) * 8.0
+            var a := Vector3(x, -2.0, base_z)
+            var b := Vector3(x + width * 0.5, peak, base_z - rng.randf_range(0.0, 7.0))
+            var c := Vector3(x + width, -2.0, base_z)
+            surface.set_color(base_color.darkened(rng.randf_range(0.0, 0.18)))
+            surface.add_vertex(a)
+            surface.add_vertex(b)
+            surface.add_vertex(c)
+            x += width
+        surface.generate_normals()
+        var ridge := MeshInstance3D.new()
+        ridge.mesh = surface.commit()
+        var mat := StandardMaterial3D.new()
+        mat.vertex_color_use_as_albedo = true
+        mat.roughness = 1.0
+        ridge.material_override = mat
+        add_child(ridge)
 
 func _make_bike() -> void:
     bike = CharacterBody3D.new()
@@ -543,8 +638,8 @@ func _load_optional_imported_models() -> void:
 
 func _make_camera() -> void:
     camera = Camera3D.new()
-    camera.position = bike.position + Vector3(0, 4.8, 8.2)
-    camera.fov = 72.0
+    camera.position = bike.position + Vector3(0, 3.7, 7.0)
+    camera.fov = 66.0
     camera.current = true
     add_child(camera)
 
@@ -794,8 +889,8 @@ func _physics_process(delta: float) -> void:
     if rider_leg_l != null and rider_leg_r != null:
         rider_leg_l.rotation.x = sin(suspension_clock * 0.7) * 0.025
         rider_leg_r.rotation.x = -sin(suspension_clock * 0.7) * 0.025
-    camera.position = camera.position.lerp(bike.position + Vector3(0, 5.0, 9.5), 4.0 * delta)
-    camera.look_at(bike.position + Vector3(0, 1.2, -8))
+    camera.position = camera.position.lerp(bike.position + Vector3(0, 3.7, 7.0), 3.8 * delta)
+    camera.look_at(bike.position + Vector3(0, 1.25, -5.5))
     speed_label.text = str(round(absf(speed) * 3.6)) + (" km/h  •  REV" if speed < -0.1 else " km/h")
     if checkpoint_label != null:
         checkpoint_label.text = "CHECKPOINT  " + str(checkpoint_index) + " / " + str(checkpoint_zones.size())
@@ -808,6 +903,7 @@ func _make_checkpoints() -> void:
         var center := _road_x(z)
         var gate := Node3D.new()
         gate.position = Vector3(center, _height(center, z), z)
+        gate.visible = false
         add_child(gate)
         _box(gate, Vector3(0.22, 3.4, 0.22), Vector3(-5.0, 1.7, 0), Color(0.08, 0.58, 0.75))
         _box(gate, Vector3(0.22, 3.4, 0.22), Vector3(5.0, 1.7, 0), Color(0.08, 0.58, 0.75))
