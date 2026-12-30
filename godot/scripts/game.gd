@@ -807,7 +807,7 @@ func _setup_imported_rider_ik(skeleton: Skeleton3D) -> void:
         solver.target_node = skeleton.get_path_to(target)
         solver.override_tip_basis = true
         solver.use_magnet = true
-        solver.magnet_position = Vector3(0.0, 0.35, -0.5) if "arm" in chain.name else Vector3(0.0, 0.2, 0.45)
+        solver.magnet = Vector3(0.0, 0.35, -0.5) if "arm" in chain.name else Vector3(0.0, 0.2, 0.45)
         skeleton.add_child(solver)
         solver.start()
 
