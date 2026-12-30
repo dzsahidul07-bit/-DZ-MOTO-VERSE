@@ -587,6 +587,48 @@ func _make_bike() -> void:
     rider_root.add_child(helmet)
     var visor := _box(rider_root, Vector3(0.31, 0.105, 0.055), Vector3(0, 2.68, -0.205), Color(0.035, 0.075, 0.10))
     visor.rotation_degrees.x = -8
+    _make_rider_gear()
+
+func _make_rider_gear() -> void:
+    # Add layered racing suit details to the articulated seated rider.
+    var suit_dark := Color(0.025, 0.045, 0.065)
+    var suit_blue := Color(0.045, 0.22, 0.39)
+    var carbon := Color(0.07, 0.085, 0.10)
+    var metal := Color(0.42, 0.48, 0.53)
+    var shoulder_l := _box(rider_root, Vector3(0.25, 0.22, 0.27), Vector3(-0.29, 2.37, 0.08), suit_blue)
+    shoulder_l.rotation_degrees.z = -18
+    var shoulder_r := _box(rider_root, Vector3(0.25, 0.22, 0.27), Vector3(0.29, 2.37, 0.08), suit_blue)
+    shoulder_r.rotation_degrees.z = 18
+    var chest := _box(rider_root, Vector3(0.29, 0.30, 0.07), Vector3(0, 2.19, -0.015), metal)
+    chest.rotation_degrees.x = -24
+    var chest_inner := _box(rider_root, Vector3(0.20, 0.22, 0.035), Vector3(0, 2.19, -0.06), carbon)
+    chest_inner.rotation_degrees.x = -24
+    for side in [-1.0, 1.0]:
+        var elbow := _box(rider_root, Vector3(0.17, 0.18, 0.18), Vector3(side * 0.40, 2.05, -0.27), carbon)
+        elbow.rotation_degrees.z = side * 12.0
+        var knee := _box(rider_root, Vector3(0.19, 0.24, 0.22), Vector3(side * 0.24, 1.47, 0.04), suit_blue)
+        knee.rotation_degrees.x = -34
+        var knee_slider := MeshInstance3D.new()
+        knee_slider.mesh = SphereMesh.new()
+        knee_slider.scale = Vector3(0.12, 0.15, 0.08)
+        knee_slider.position = Vector3(side * 0.31, 1.46, -0.05)
+        var slider_mat := StandardMaterial3D.new()
+        slider_mat.albedo_color = metal
+        slider_mat.metallic = 0.7
+        knee_slider.material_override = slider_mat
+        rider_root.add_child(knee_slider)
+        var boot_toe := _box(rider_root, Vector3(0.18, 0.12, 0.24), Vector3(side * 0.23, 1.24, -0.31), suit_dark)
+        boot_toe.rotation_degrees.x = -8
+        var boot_sole := _box(rider_root, Vector3(0.19, 0.045, 0.30), Vector3(side * 0.23, 1.17, -0.28), carbon)
+        var glove_cuff := _box(rider_root, Vector3(0.13, 0.12, 0.14), Vector3(side * 0.45, 1.91, -0.59), suit_blue)
+        glove_cuff.rotation_degrees.x = -35
+    # Helmet shell, crown ridge and chin guard details.
+    var helmet_ridge := _box(rider_root, Vector3(0.08, 0.10, 0.30), Vector3(0, 2.91, 0.015), Color(0.78, 0.10, 0.045))
+    helmet_ridge.rotation_degrees.x = -8
+    var chin := _box(rider_root, Vector3(0.22, 0.10, 0.13), Vector3(0, 2.57, -0.14), suit_dark)
+    chin.rotation_degrees.x = -12
+    var back_plate := _box(rider_root, Vector3(0.24, 0.42, 0.07), Vector3(0, 2.12, 0.39), carbon)
+    back_plate.rotation_degrees.x = -24
 
 func _make_sport_bike() -> void:
     sport_visual = Node3D.new()
