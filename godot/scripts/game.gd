@@ -113,10 +113,24 @@ func _make_world() -> void:
     sun.directional_shadow_max_distance = 150.0
     add_child(sun)
 
-func _height(x: float, z: float) -> float:
+func _raw_height(x: float, z: float) -> float:
     var broad := terrain_noise.get_noise_2d(x, z) * 13.0
     var detail := terrain_noise.get_noise_2d(x * 2.7 + 91.0, z * 2.7 - 37.0) * 2.0
     return broad + detail
+
+func _height(x: float, z: float) -> float:
+    # Blend the terrain into a level road bed so the asphalt does not float or
+    # disappear into the procedural hills along the road shoulders.
+    var center := _road_x(z)
+    var distance := absf(x - center)
+    var natural := _raw_height(x, z)
+    var road_bed := _raw_height(center, z) + 0.12
+    if distance <= 5.25:
+        return road_bed
+    if distance >= 10.0:
+        return natural
+    var blend := smoothstep(5.25, 10.0, distance)
+    return lerpf(road_bed, natural, blend)
 
 func _terrain_color(x: float, z: float, height: float) -> Color:
     var variation := terrain_noise.get_noise_2d(x * 0.12 + 170.0, z * 0.12 - 80.0)
@@ -205,8 +219,8 @@ func _make_road() -> void:
     for z in range(-1000, 100, 3):
         var x1 := _road_x(float(z))
         var x2 := _road_x(float(z - 3))
-        var y1 := maxf(_height(x1 - 5.0, z), _height(x1 + 5.0, z)) + 0.38
-        var y2 := maxf(_height(x2 - 5.0, z - 3), _height(x2 + 5.0, z - 3)) + 0.38
+        var y1 := _raw_height(x1, z) + 0.28
+        var y2 := _raw_height(x2, z - 3) + 0.28
         var a := Vector3(x1 - 5.0, y1, z)
         var b := Vector3(x1 + 5.0, y1, z)
         var c := Vector3(x2 - 5.0, y2, z - 3)
@@ -232,8 +246,8 @@ func _make_road_markings() -> void:
         var z1 := z0 - 13.0
         var x0 := _road_x(z0)
         var x1 := _road_x(z1)
-        var y0 := maxf(_height(x0 - 5.0, z0), _height(x0 + 5.0, z0)) + 0.45
-        var y1 := maxf(_height(x1 - 5.0, z1), _height(x1 + 5.0, z1)) + 0.45
+        var y0 := _raw_height(x0, z0) + 0.34
+        var y1 := _raw_height(x1, z1) + 0.34
         var a := Vector3(x0 - 0.11, y0, z0)
         var b := Vector3(x0 + 0.11, y0, z0)
         var c := Vector3(x1 - 0.11, y1, z1)
