@@ -54,6 +54,7 @@ func _ready() -> void:
     _make_water()
     _make_road()
     _make_road_markings()
+    _make_road_curbs()
     _make_roadside_details()
     _make_mountain_backdrop()
     _make_scenery()
@@ -368,6 +369,18 @@ func _make_scenery() -> void:
     post_instance.material_override = post_mat
     add_child(post_instance)
 
+func _make_road_curbs() -> void:
+    # Alternating red/white race kerbs make road edges readable at speed.
+    for side in [-1.0, 1.0]:
+        for z in range(-996, 96, 8):
+            var center := _road_x(float(z) - 2.0)
+            var x := center + side * 4.78
+            var curb := _box(self, Vector3(0.42, 0.13, 4.0), Vector3(x, _raw_height(center, float(z)) + 0.39, float(z) - 2.0), Color(0.78, 0.10, 0.075) if int(absf(float(z)) / 8.0) % 2 == 0 else Color(0.88, 0.88, 0.82))
+            curb.rotation.y = atan2(_road_x(float(z) - 6.0) - center, -6.0)
+            var curb_mat := curb.material_override as StandardMaterial3D
+            curb_mat.roughness = 0.72
+            curb_mat.metallic = 0.02
+
 func _make_roadside_details() -> void:
     # Continuous steel safety rails follow the road edge and make the route read as a race circuit.
     for side in [-1.0, 1.0]:
@@ -453,6 +466,7 @@ func _make_bike() -> void:
     var frame := Node3D.new()
     bike_frame = frame
     bike_visual = frame
+    frame.scale = Vector3(1.18, 1.18, 1.18)
     bike.add_child(frame)
     _box(frame, Vector3(0.38, 0.3, 1.5), Vector3(0, 1.05, 0), Color(0.86, 0.12, 0.06))
     _box(frame, Vector3(0.58, 0.42, 0.66), Vector3(0, 1.43, -0.18), Color(0.94, 0.24, 0.035))
@@ -502,6 +516,7 @@ func _make_bike() -> void:
     lamp.material_override = lamp_material
     frame.add_child(lamp)
     rider_root = Node3D.new()
+    rider_root.scale = Vector3(1.08, 1.08, 1.08)
     bike.add_child(rider_root)
     _box(rider_root, Vector3(0.42, 0.62, 0.34), Vector3(0, 1.88, 0.12), Color(0.06, 0.16, 0.3))
     _box(frame, Vector3(0.16, 0.62, 0.16), Vector3(-0.28, 1.55, -0.22), Color(0.08, 0.09, 0.11))
@@ -575,6 +590,7 @@ func _make_bike() -> void:
 
 func _make_sport_bike() -> void:
     sport_visual = Node3D.new()
+    sport_visual.scale = Vector3(1.18, 1.18, 1.18)
     bike.add_child(sport_visual)
     sport_visual.visible = false
     _box(sport_visual, Vector3(0.42, 0.22, 1.62), Vector3(0, 1.10, 0), Color(0.035, 0.12, 0.24))
@@ -653,8 +669,8 @@ func _load_optional_imported_models() -> void:
 
 func _make_camera() -> void:
     camera = Camera3D.new()
-    camera.position = bike.position + Vector3(0, 3.7, 7.0)
-    camera.fov = 66.0
+    camera.position = bike.position + Vector3(0, 3.0, 5.6)
+    camera.fov = 61.0
     camera.current = true
     add_child(camera)
 
@@ -904,8 +920,8 @@ func _physics_process(delta: float) -> void:
     if rider_leg_l != null and rider_leg_r != null:
         rider_leg_l.rotation.x = sin(suspension_clock * 0.7) * 0.025
         rider_leg_r.rotation.x = -sin(suspension_clock * 0.7) * 0.025
-    camera.position = camera.position.lerp(bike.position + Vector3(0, 3.7, 7.0), 3.8 * delta)
-    camera.look_at(bike.position + Vector3(0, 1.25, -5.5))
+    camera.position = camera.position.lerp(bike.position + Vector3(0, 3.0, 5.6), 4.2 * delta)
+    camera.look_at(bike.position + Vector3(0, 1.45, -4.2))
     speed_label.text = str(round(absf(speed) * 3.6)) + (" km/h  •  REV" if speed < -0.1 else " km/h")
     if checkpoint_label != null:
         checkpoint_label.text = "CHECKPOINT  " + str(checkpoint_index) + " / " + str(checkpoint_zones.size())
