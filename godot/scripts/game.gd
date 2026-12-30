@@ -592,6 +592,7 @@ func _make_bike() -> void:
     var visor := _box(rider_root, Vector3(0.31, 0.105, 0.055), Vector3(0, 2.68, -0.205), Color(0.035, 0.075, 0.10))
     visor.rotation_degrees.x = -8
     _make_rider_gear()
+    _make_rider_ik_rig()
 
 func _make_rider_ik_rig() -> void:
     # A real Godot Skeleton3D with four two-joint chains. Limb meshes are
@@ -661,8 +662,8 @@ func _attach_rider_limb(bone_name: String, child_offset: Vector3, radius: float,
 func _start_rider_ik(root_bone: String, tip_bone: String, target_key: String, target_position: Vector3) -> void:
     var target := Node3D.new()
     target.name = "RiderIKTarget_" + target_key
-    target.position = target_position * rider_root.scale
     bike.add_child(target)
+    target.global_position = rider_root.to_global(target_position)
     rider_ik_targets[target_key] = target
     var solver := SkeletonIK3D.new()
     solver.name = "RiderIK_" + target_key
@@ -678,11 +679,19 @@ func _start_rider_ik(root_bone: String, tip_bone: String, target_key: String, ta
 func _update_rider_ik() -> void:
     if rider_root == null or bike == null:
         return
-    var scale_factor := rider_root.scale.x
-    if rider_ik_targets.has("left_arm"):
-        (rider_ik_targets["left_arm"] as Node3D).position = Vector3(-0.46 + steer * 0.12, 1.88, -0.68) * scale_factor
-    if rider_ik_targets.has("right_arm"):
-        (rider_ik_targets["right_arm"] as Node3D).position = Vector3(0.46 + steer * 0.12, 1.88, -0.68) * scale_factor
+    # IK targets are siblings of the rider root under the bike. Convert each
+    # rider-local grip/peg point through the rider transform so the solver
+    # receives a world-space target even when the rider is scaled or leaned.
+    var target_points := {
+        "left_arm": Vector3(-0.46 + steer * 0.12, 1.88, -0.68),
+        "right_arm": Vector3(0.46 + steer * 0.12, 1.88, -0.68),
+        "left_leg": Vector3(-0.23, 1.17, -0.28),
+        "right_leg": Vector3(0.23, 1.17, -0.28)
+    }
+    for key in target_points:
+        if rider_ik_targets.has(key):
+            var target := rider_ik_targets[key] as Node3D
+            target.global_position = rider_root.to_global(target_points[key])
 
 func _make_rider_gear() -> void:
     # Add layered racing suit details to the articulated seated rider.
